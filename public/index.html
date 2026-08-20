@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleMaps - Navigasi Rute Cerdas & Estimasi BBM</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Chart.js untuk Grafik Elevasi -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        #map { height: 100%; width: 100%; z-index: 10; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased h-screen flex flex-col overflow-hidden font-sans">
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm z-20 flex-shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-tr from-blue-600 to-indigo-500 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                <i class="fa-solid fa-route text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold text-slate-900 leading-tight">SimpleMaps</h1>
+                <p class="text-xs text-slate-500 font-medium">Navigasi Cerdas Multi-Moda & Estimasi BBM</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full font-medium flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Routing Engine Aktif
+            </span>
+        </div>
+    </header>
+
+    <!-- Konten Utama: Sidebar & Map Container -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+        
+        <!-- Sidebar Kontrol & Hasil -->
+        <aside class="w-full md:w-[460px] lg:w-[490px] bg-white border-r border-slate-200 flex flex-col h-full z-20 shadow-lg md:shadow-none overflow-hidden flex-shrink-0">
+            
+            <!-- Tab Mode Perjalanan & Form Input -->
+            <div class="p-4 border-b border-slate-200 bg-slate-50/50 flex-shrink-0">
+                
+                <!-- Pemilihan Moda Transportasi -->
+                <div class="grid grid-cols-3 gap-2 p-1 bg-slate-200/80 rounded-xl mb-4" id="mode-selector">
+                    <button type="button" data-mode="car" class="mode-btn active py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all bg-white text-blue-600 shadow-sm">
+                        <i class="fa-solid fa-car"></i> Mobil
+                    </button>
+                    <button type="button" data-mode="motorcycle" class="mode-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-motorcycle"></i> Motor
+                    </button>
+                    <button type="button" data-mode="foot" class="mode-btn py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all text-slate-600 hover:text-slate-900">
+                        <i class="fa-solid fa-person-walking text-sm"></i> Jalan Kaki
+                    </button>
+                </div>
+
+                <!-- Input Lokasi Origin & Destination -->
+                <div class="space-y-2.5 relative">
+                    <!-- Origin -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600">
+                            <i class="fa-solid fa-circle-dot text-sm"></i>
+                        </div>
+                        <input type="text" id="input-origin" placeholder="Cari titik awal keberangkatan..." 
+                            class="w-full pl-9 pr-10 py-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            value="Monumen Nasional (Monas), Jakarta Pusat">
+                        <button type="button" id="btn-gps" title="Gunakan Lokasi Saya" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600">
+                            <i class="fa-solid fa-crosshairs"></i>
+                        </button>
+                        <!-- Autocomplete Suggestions -->
+                        <div id="origin-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                    </div>
+
+                    <!-- Swap Button & Waypoint Indicator -->
+                    <div class="flex justify-between items-center px-3 py-0.5">
+                        <div class="w-0.5 h-3 bg-slate-300 ml-1"></div>
+                        <button type="button" id="btn-swap" class="text-xs text-slate-500 hover:text-blue-600 px-2 py-0.5 rounded flex items-center gap-1 hover:bg-slate-100 transition">
+                            <i class="fa-solid fa-arrow-down-up-across-line text-[10px]"></i> Tukar Arah
+                        </button>
+                    </div>
+
+                    <!-- Destination -->
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-red-600">
+                            <i class="fa-solid fa-location-dot text-sm"></i>
+                        </div>
+                        <input type="text" id="input-destination" placeholder="Cari lokasi tujuan akhir..." 
+                            class="w-full pl-9 pr-3 py-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-sm"
+                            value="Senayan City Mall, Jakarta Selatan">
+                        <!-- Autocomplete Suggestions -->
+                        <div id="dest-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                    </div>
+                </div>
+
+                <!-- Preferensi Lanjutan & Pengaturan BBM (Collapsible) -->
+                <div class="mt-3">
+                    <button type="button" id="btn-toggle-options" class="w-full flex items-center justify-between text-xs text-slate-600 hover:text-slate-900 py-1.5 px-2 rounded-lg hover:bg-slate-100 font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-sliders text-slate-500"></i> Opsi Jalan Tikus & Bahan Bakar</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] transition-transform" id="icon-options-chevron"></i>
+                    </button>
+
+                    <div id="options-panel" class="hidden mt-2 p-3 bg-white rounded-xl border border-slate-200 shadow-inner space-y-3 text-xs">
+                        <!-- Pilihan Waktu Keberangkatan & Kondisi Macet -->
+                        <div>
+                            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                                <i class="fa-solid fa-traffic-light text-amber-500"></i> Simulasi Kemacetan / Jam Berangkat:
+                            </label>
+                            <select id="pref-departure-time" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                                <option value="now" selected>🕒 Waktu Saat Ini (Otomatis)</option>
+                                <option value="morning_rush">🌅 Jam Sibuk Pagi (07.00 - 09.30) - Macet Berangkat</option>
+                                <option value="evening_rush">🌆 Jam Sibuk Sore (16.30 - 19.30) - Macet Pulang</option>
+                                <option value="midday">☀️ Siang Hari (10.00 - 15.00) - Kepadatan Sedang</option>
+                                <option value="off_peak">🌙 Malam Hari / Dini Hari - Jalan Lancar</option>
+                            </select>
+                        </div>
+
+                        <!-- Opsi Jalan Tikus -->
+                        <div class="pt-1 border-t border-slate-100">
+                            <label class="block font-semibold text-slate-700 mb-1">Preferensi Jalan Tikus (Alley):</label>
+                            <select id="pref-alley" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                                <option value="avoid">Hindari Jalan Tikus (Utamakan Jalan Raya)</option>
+                                <option value="allow">Izinkan Jika Efisien</option>
+                                <option value="prefer">Prioritaskan Jalan Tikus (Khusus Motor/Pintasan)</option>
+                            </select>
+                        </div>
+
+                        <!-- Filter Tanjakan Curam -->
+                        <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                            <div>
+                                <span class="font-semibold text-slate-700 block">Hindari Tanjakan Curam</span>
+                                <span class="text-[11px] text-slate-500">Filter kemiringan jalan ≥ 8%</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="pref-avoid-steep" class="sr-only peer">
+                                <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+
+                        <!-- Pengaturan BBM -->
+                        <div id="fuel-settings-container" class="pt-2 border-t border-slate-100 space-y-2">
+                            <label class="block font-semibold text-slate-700">Jenis BBM & Efisiensi:</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block mb-0.5">Jenis Bahan Bakar:</span>
+                                    <select id="fuel-type" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                                        <option value="pertalite" selected>Pertalite (Rp 10.000/L)</option>
+                                        <option value="pertamax">Pertamax (Rp 12.950/L)</option>
+                                        <option value="solar">Solar (Rp 6.800/L)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block mb-0.5">Efisiensi (km/L):</span>
+                                    <input type="number" id="fuel-rate" class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none" value="12.0" step="0.5" min="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Hitung Rute -->
+                <button type="button" id="btn-calculate" class="w-full mt-3 py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold text-xs shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                    <i class="fa-solid fa-magnifying-glass-location text-sm"></i>
+                    <span>Cari & Bandingkan Rute</span>
+                </button>
+            </div>
+
+            <!-- Area Hasil Kalkulasi Rute (Scrollable) -->
+            <div id="results-container" class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar">
+                
+                <!-- Loading State -->
+                <div id="loading-state" class="hidden py-12 flex flex-col items-center justify-center text-center space-y-3">
+                    <div class="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+                    <p class="text-xs font-semibold text-slate-600">Menghitung rute tercepat, hemat BBM & profil elevasi...</p>
+                </div>
+
+                <!-- Empty Initial State -->
+                <div id="empty-state" class="py-12 text-center text-slate-400 space-y-2">
+                    <i class="fa-solid fa-map-location-dot text-4xl text-slate-300"></i>
+                    <p class="text-xs font-medium">Tentukan titik awal dan tujuan, lalu klik <strong>Cari & Bandingkan Rute</strong>.</p>
+                </div>
+
+                <!-- Banner Rekomendasi Penghematan -->
+                <div id="savings-banner" class="hidden p-3 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                        <i class="fa-solid fa-gas-pump text-sm"></i>
+                    </div>
+                    <div class="text-xs">
+                        <span class="font-bold text-emerald-900 block" id="savings-title">Hemat BBM Tersedia!</span>
+                        <span class="text-emerald-700 text-[11px]" id="savings-desc">Rute hijau dapat menghemat hingga Rp 4.500 dengan profil jalan lebih landai.</span>
+                    </div>
+                </div>
+
+                <!-- Daftar Kartu Rute Alternatif -->
+                <div id="routes-list" class="space-y-3"></div>
+
+                <!-- Bagian Grafik Profil Elevasi -->
+                <div id="elevation-chart-container" class="hidden p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-area text-blue-600"></i> Profil Ketinggian & Tanjakan (Elevasi)
+                        </h4>
+                        <span id="elevation-summary-badge" class="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full font-medium">0m Naik</span>
+                    </div>
+                    <div class="h-36 w-full">
+                        <canvas id="elevation-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Langkah-Langkah Navigasi (Turn-by-Turn Steps) -->
+                <div id="steps-container" class="hidden p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
+                    <h4 class="text-xs font-bold text-slate-800 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-ol text-blue-600"></i> Instruksi Petunjuk Arah
+                    </h4>
+                    <div id="steps-list" class="space-y-2.5 text-xs"></div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Area Peta Leaflet -->
+        <main class="flex-1 h-full relative">
+            <div id="map"></div>
+            
+            <!-- Map Legend / Petunjuk -->
+            <div class="absolute bottom-4 right-4 bg-white/90 backdrop-blur-sm p-2.5 rounded-xl border border-slate-200 shadow-md z-[1000] text-[11px] space-y-1.5 hidden md:block">
+                <div class="font-bold text-slate-800 text-xs mb-1">Legenda Rute:</div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-1.5 bg-[#2563eb] rounded-full inline-block"></span>
+                    <span class="text-slate-600">Rute Tercepat (Utama)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-1.5 bg-[#16a34a] rounded-full inline-block"></span>
+                    <span class="text-slate-600">Rute Paling Hemat BBM</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-1.5 bg-[#ea580c] rounded-full inline-block"></span>
+                    <span class="text-slate-600">Rute Jalan Tikus / Gang</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Script Logika Frontend -->
+    <script>
+        // Data State Aplikasi
+        const state = {
+            mode: 'car',
+            origin: { lat: -6.175392, lng: 106.827153, name: 'Monumen Nasional (Monas), Jakarta Pusat' },
+            destination: { lat: -6.227200, lng: 106.797400, name: 'Senayan City Mall, Jakarta Selatan' },
+            waypoints: [],
+            routes: [],
+            selectedRouteId: null,
+            map: null,
+            markers: {},
+            polylines: {},
+            chartInstance: null
+        };
+
+        // Inisialisasi Peta
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            setupEventListeners();
+            // Jalankan kalkulasi rute awal
+            calculateRoutes();
+        });
+
+        function initMap() {
+            state.map = L.map('map', {
+                zoomControl: true
+            }).setView([-6.195, 106.81], 13);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(state.map);
+
+            // Handler Klik Peta untuk menentukan Origin/Destination
+            state.map.on('click', (e) => {
+                const { lat, lng } = e.latlng;
+                if (!state.origin.lat) {
+                    setOrigin(lat, lng, `Titik Koordinat (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+                } else if (!state.destination.lat) {
+                    setDestination(lat, lng, `Titik Koordinat (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+                    calculateRoutes();
+                } else {
+                    // Update Destination jika keduanya sudah ada
+                    setDestination(lat, lng, `Titik Koordinat (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+                    calculateRoutes();
+                }
+            });
+        }
+
+        function setOrigin(lat, lng, name) {
+            state.origin = { lat, lng, name };
+            document.getElementById('input-origin').value = name;
+            updateMarkers();
+        }
+
+        function setDestination(lat, lng, name) {
+            state.destination = { lat, lng, name };
+            document.getElementById('input-destination').value = name;
+            updateMarkers();
+        }
+
+        function updateMarkers() {
+            if (state.markers.origin) state.map.removeLayer(state.markers.origin);
+            if (state.markers.destination) state.map.removeLayer(state.markers.destination);
+
+            if (state.origin.lat && state.origin.lng) {
+                const originIcon = L.divIcon({
+                    html: '<div class="w-6 h-6 bg-emerald-600 text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white"><i class="fa-solid fa-circle-dot text-[10px]"></i></div>',
+                    className: '',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+                state.markers.origin = L.marker([state.origin.lat, state.origin.lng], {
+                    icon: originIcon,
+                    draggable: true
+                }).addTo(state.map).bindPopup(`<b>Titik Keberangkatan:</b><br>${state.origin.name}`);
+
+                state.markers.origin.on('dragend', (e) => {
+                    const pos = e.target.getLatLng();
+                    setOrigin(pos.lat, pos.lng, `Titik Koordinat (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`);
+                    calculateRoutes();
+                });
+            }
+
+            if (state.destination.lat && state.destination.lng) {
+                const destIcon = L.divIcon({
+                    html: '<div class="w-6 h-6 bg-red-600 text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white"><i class="fa-solid fa-location-dot text-[10px]"></i></div>',
+                    className: '',
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+                state.markers.destination = L.marker([state.destination.lat, state.destination.lng], {
+                    icon: destIcon,
+                    draggable: true
+                }).addTo(state.map).bindPopup(`<b>Titik Tujuan:</b><br>${state.destination.name}`);
+
+                state.markers.destination.on('dragend', (e) => {
+                    const pos = e.target.getLatLng();
+                    setDestination(pos.lat, pos.lng, `Titik Koordinat (${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)})`);
+                    calculateRoutes();
+                });
+            }
+        }
+
+        function setupEventListeners() {
+            // Pemilihan Moda Transportasi
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.mode-btn').forEach(b => {
+                        b.classList.remove('active', 'bg-white', 'text-blue-600', 'shadow-sm');
+                        b.classList.add('text-slate-600');
+                    });
+                    btn.classList.add('active', 'bg-white', 'text-blue-600', 'shadow-sm');
+                    btn.classList.remove('text-slate-600');
+                    
+                    state.mode = btn.dataset.mode;
+                    
+                    // Sesuaikan efisiensi default per moda
+                    const fuelRateInput = document.getElementById('fuel-rate');
+                    if (state.mode === 'motorcycle') {
+                        fuelRateInput.value = '45.0';
+                        document.getElementById('pref-alley').value = 'prefer';
+                    } else if (state.mode === 'car') {
+                        fuelRateInput.value = '12.0';
+                        document.getElementById('pref-alley').value = 'avoid';
+                    }
+
+                    // Sembunyikan panel BBM jika jalan kaki
+                    const fuelContainer = document.getElementById('fuel-settings-container');
+                    if (state.mode === 'foot') {
+                        fuelContainer.classList.add('opacity-40', 'pointer-events-none');
+                    } else {
+                        fuelContainer.classList.remove('opacity-40', 'pointer-events-none');
+                    }
+
+                    calculateRoutes();
+                });
+            });
+
+            // Toggle Options
+            document.getElementById('btn-toggle-options').addEventListener('click', () => {
+                const panel = document.getElementById('options-panel');
+                const chevron = document.getElementById('icon-options-chevron');
+                panel.classList.toggle('hidden');
+                chevron.classList.toggle('rotate-180');
+            });
+
+            // Tombol Hitung Rute
+            document.getElementById('btn-calculate').addEventListener('click', calculateRoutes);
+
+            // Tukar Origin & Destination
+            document.getElementById('btn-swap').addEventListener('click', () => {
+                const temp = { ...state.origin };
+                state.origin = { ...state.destination };
+                state.destination = temp;
+
+                document.getElementById('input-origin').value = state.origin.name || '';
+                document.getElementById('input-destination').value = state.destination.name || '';
+                updateMarkers();
+                calculateRoutes();
+            });
+
+            // Geolocation GPS User
+            document.getElementById('btn-gps').addEventListener('click', () => {
+                if ('geolocation' in navigator) {
+                    navigator.geolocation.getCurrentPosition(
+                        (pos) => {
+                            setOrigin(pos.coords.latitude, pos.coords.longitude, 'Lokasi GPS Saya Saat Ini');
+                            calculateRoutes();
+                        },
+                        () => alert('Gagal mengakses lokasi GPS browser.')
+                    );
+                } else {
+                    alert('Geolocation tidak didukung di peramban ini.');
+                }
+            });
+
+            // Autocomplete Origin & Destination
+            setupAutocomplete('input-origin', 'origin-suggestions', (loc) => {
+                setOrigin(loc.latitude, loc.longitude, loc.display_name);
+                calculateRoutes();
+            });
+
+            setupAutocomplete('input-destination', 'dest-suggestions', (loc) => {
+                setDestination(loc.latitude, loc.longitude, loc.display_name);
+                calculateRoutes();
+            });
+        }
+
+        // Helper untuk menghasilkan URL API absolut yang kompatibel dengan subfolder/root
+        function getApiUrl(endpoint) {
+            const cleanEndpoint = endpoint.replace(/^\/+/, '');
+            let basePath = window.location.pathname;
+            if (basePath.endsWith('.html') || basePath.endsWith('.php')) {
+                basePath = basePath.substring(0, basePath.lastIndexOf('/') + 1);
+            }
+            if (!basePath.endsWith('/')) {
+                basePath += '/';
+            }
+            return basePath + cleanEndpoint;
+        }
+
+        function setupAutocomplete(inputId, suggestionsId, onSelect) {
+            const input = document.getElementById(inputId);
+            const container = document.getElementById(suggestionsId);
+            let debounceTimer;
+
+            input.addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                const query = input.value.trim();
+                if (query.length < 2) {
+                    container.classList.add('hidden');
+                    return;
+                }
+
+                debounceTimer = setTimeout(async () => {
+                    try {
+                        const geoUrl = getApiUrl(`api/geocoding/search?q=${encodeURIComponent(query)}`);
+                        const res = await fetch(geoUrl);
+                        const data = await res.json();
+                        if (data.success && data.data.length > 0) {
+                            container.innerHTML = data.data.map(item => `
+                                <div class="suggestion-item p-2 hover:bg-blue-50 cursor-pointer border-b border-slate-100 flex items-center gap-2">
+                                    <i class="fa-solid fa-location-dot text-slate-400 text-xs"></i>
+                                    <span class="truncate text-slate-700">${item.display_name}</span>
+                                </div>
+                            `).join('');
+                            container.classList.remove('hidden');
+
+                            container.querySelectorAll('.suggestion-item').forEach((elem, index) => {
+                                elem.addEventListener('click', () => {
+                                    container.classList.add('hidden');
+                                    onSelect(data.data[index]);
+                                });
+                            });
+                        } else {
+                            container.classList.add('hidden');
+                        }
+                    } catch (e) {
+                        container.classList.add('hidden');
+                    }
+                }, 300);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!input.contains(e.target) && !container.contains(e.target)) {
+                    container.classList.add('hidden');
+                }
+            });
+        }
+
+        async function calculateRoutes() {
+            if (!state.origin.lat || !state.destination.lat) return;
+
+            const loading = document.getElementById('loading-state');
+            const empty = document.getElementById('empty-state');
+            const routesList = document.getElementById('routes-list');
+            const savingsBanner = document.getElementById('savings-banner');
+            const elevationContainer = document.getElementById('elevation-chart-container');
+            const stepsContainer = document.getElementById('steps-container');
+
+            loading.classList.remove('hidden');
+            empty.classList.add('hidden');
+            routesList.innerHTML = '';
+            savingsBanner.classList.add('hidden');
+
+            const payload = {
+                origin: state.origin,
+                destination: state.destination,
+                waypoints: state.waypoints,
+                mode: state.mode,
+                departure_time: document.getElementById('pref-departure-time').value,
+                alley_preference: document.getElementById('pref-alley').value,
+                avoid_steep_slopes: document.getElementById('pref-avoid-steep').checked,
+                fuel_type: document.getElementById('fuel-type').value,
+                base_fuel_rate: parseFloat(document.getElementById('fuel-rate').value) || 12.0
+            };
+
+            try {
+                const apiUrl = getApiUrl('api/routes/calculate');
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorJson = await response.json().catch(() => null);
+                    throw new Error(errorJson?.message || `Server merespons status ${response.status}`);
+                }
+
+                const result = await response.json();
+                loading.classList.add('hidden');
+
+                if (result.success && result.data && result.data.routes) {
+                    state.routes = result.data.routes;
+                    renderRoutes(result.data);
+                } else {
+                    routesList.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg text-xs">${result.message || 'Gagal menghitung rute.'}</div>`;
+                }
+            } catch (err) {
+                loading.classList.add('hidden');
+                routesList.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg text-xs"><strong>Gagal Memuat Rute:</strong> ${err.message}</div>`;
+            }
+        }
+
+        function renderRoutes(data) {
+            const routesList = document.getElementById('routes-list');
+            const savingsBanner = document.getElementById('savings-banner');
+            routesList.innerHTML = '';
+
+            // Bersihkan polyline lama pada map
+            Object.values(state.polylines).forEach(layer => state.map.removeLayer(layer));
+            state.polylines = {};
+
+            const bounds = L.latLngBounds();
+
+            // Tampilkan Banner Penghematan BBM
+            if (data.comparison && data.comparison.fuel_savings_idr > 0 && state.mode !== 'foot') {
+                document.getElementById('savings-title').textContent = `Hemat BBM hingga ${data.comparison.fuel_savings_formatted}!`;
+                document.getElementById('savings-desc').textContent = `Memilih Rute Paling Hemat BBM menghemat ${data.comparison.fuel_savings_liters} Liter bensin (+${data.comparison.extra_time_minutes} mnt waktu tempuh).`;
+                savingsBanner.classList.remove('hidden');
+            }
+
+            // Render masing-masing alternatif rute
+            data.routes.forEach((route, idx) => {
+                const isSelected = idx === 0;
+                if (isSelected) state.selectedRouteId = route.id;
+
+                // Konversi koordinat untuk Leaflet
+                const latLngs = route.coordinates.map(c => [c[0], c[1]]);
+                latLngs.forEach(ll => bounds.extend(ll));
+
+                // Polyline di peta
+                const polyline = L.polyline(latLngs, {
+                    color: route.color,
+                    weight: isSelected ? 6 : 4,
+                    opacity: isSelected ? 0.9 : 0.45,
+                    lineJoin: 'round'
+                }).addTo(state.map);
+
+                polyline.bindTooltip(`<b>${route.title}</b><br>${route.distance_formatted} &bull; ${route.duration_formatted}`, { sticky: true });
+                polyline.on('click', () => selectRoute(route.id));
+                state.polylines[route.id] = polyline;
+
+                // Traffic badge helper
+                const traffic = route.traffic_info || {};
+                let trafficBadgeHtml = '';
+                if (traffic.traffic_level && state.mode !== 'foot') {
+                    const isSevere = traffic.traffic_level.includes('Macet');
+                    const badgeTrafficBg = isSevere ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    trafficBadgeHtml = `
+                        <div class="mt-2 flex items-center justify-between px-2 py-1 rounded-lg border text-[10px] font-semibold ${badgeTrafficBg}">
+                            <span class="flex items-center gap-1.5"><i class="fa-solid fa-traffic-light"></i> Lalu Lintas: ${traffic.traffic_level}</span>
+                            <span>${traffic.delay_formatted !== 'Lancar' ? traffic.delay_formatted + ' keterlambatan' : 'Lancar'}</span>
+                        </div>
+                    `;
+                }
+
+                // Kartu Rute
+                const card = document.createElement('div');
+                card.id = `card-${route.id}`;
+                card.className = `p-3.5 rounded-xl border transition-all cursor-pointer ${
+                    isSelected ? 'bg-blue-50/50 border-blue-500 shadow-md ring-1 ring-blue-500' : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
+                }`;
+
+                const badgeBg = route.type === 'FastestRoute' ? 'bg-blue-100 text-blue-800' : (route.type === 'FuelEfficientRoute' ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800');
+                const badgeLabel = route.type === 'FastestRoute' ? 'Tercepat' : (route.type === 'FuelEfficientRoute' ? 'Paling Hemat' : 'Jalan Tikus');
+
+                let fuelSectionHtml = '';
+                if (route.fuel_calculation && state.mode !== 'foot') {
+                    fuelSectionHtml = `
+                        <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="flex items-center gap-1.5 text-slate-600">
+                                <i class="fa-solid fa-oil-can text-slate-400"></i>
+                                <span>${route.fuel_calculation.total_liters} Liter</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 font-bold text-slate-800 justify-end">
+                                <i class="fa-solid fa-wallet text-emerald-600"></i>
+                                <span>${route.fuel_calculation.total_cost_formatted}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full flex-shrink-0" style="background-color: ${route.color}"></span>
+                            <h3 class="font-bold text-xs text-slate-900">${route.title}</h3>
+                        </div>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${badgeBg}">${badgeLabel}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1">${route.description}</p>
+                    
+                    <div class="mt-3 flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-1 font-bold text-slate-800">
+                            <i class="fa-regular fa-clock text-slate-400"></i>
+                            <span>${route.duration_formatted}</span>
+                        </div>
+                        <div class="flex items-center gap-1 font-semibold text-slate-600">
+                            <i class="fa-solid fa-arrows-left-right text-slate-400"></i>
+                            <span>${route.distance_formatted}</span>
+                        </div>
+                        <div class="flex items-center gap-1 text-[11px] text-slate-500">
+                            <i class="fa-solid fa-mountain text-slate-400"></i>
+                            <span>+${route.elevation_profile.total_ascent_meters}m</span>
+                        </div>
+                    </div>
+                    ${trafficBadgeHtml}
+                    ${fuelSectionHtml}
+                `;
+
+                card.addEventListener('click', () => selectRoute(route.id));
+                routesList.appendChild(card);
+            });
+
+            if (bounds.isValid()) {
+                state.map.fitBounds(bounds, { padding: [40, 40] });
+            }
+
+            // Tampilkan Detail Rute Pertama
+            if (data.routes.length > 0) {
+                selectRoute(data.routes[0].id);
+            }
+        }
+
+        function selectRoute(routeId) {
+            state.selectedRouteId = routeId;
+            const route = state.routes.find(r => r.id === routeId);
+            if (!route) return;
+
+            // Update Polyline Styling
+            Object.keys(state.polylines).forEach(id => {
+                const poly = state.polylines[id];
+                if (id === routeId) {
+                    poly.setStyle({ weight: 6, opacity: 1.0 });
+                    poly.bringToFront();
+                } else {
+                    poly.setStyle({ weight: 4, opacity: 0.35 });
+                }
+            });
+
+            // Update Card Styling
+            state.routes.forEach(r => {
+                const card = document.getElementById(`card-${r.id}`);
+                if (card) {
+                    if (r.id === routeId) {
+                        card.className = 'p-3.5 rounded-xl border transition-all cursor-pointer bg-blue-50/50 border-blue-500 shadow-md ring-1 ring-blue-500';
+                    } else {
+                        card.className = 'p-3.5 rounded-xl border transition-all cursor-pointer bg-white border-slate-200 hover:border-slate-300 shadow-sm';
+                    }
+                }
+            });
+
+            // Render Elevation Chart
+            renderElevationChart(route);
+
+            // Render Navigation Steps
+            renderNavigationSteps(route);
+        }
+
+        function renderElevationChart(route) {
+            const container = document.getElementById('elevation-chart-container');
+            const badge = document.getElementById('elevation-summary-badge');
+            container.classList.remove('hidden');
+
+            badge.textContent = `+${route.elevation_profile.total_ascent_meters}m Tanjakan | ${route.elevation_profile.max_slope_percent}% Max Kemiringan`;
+
+            const ctx = document.getElementById('elevation-chart').getContext('2d');
+            const points = route.elevation_profile.elevation_points || [];
+
+            const labels = points.map(p => (p.distance_meters / 1000).toFixed(1) + 'km');
+            const dataValues = points.map(p => p.elevation_meters);
+
+            if (state.chartInstance) {
+                state.chartInstance.destroy();
+            }
+
+            state.chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Ketinggian (mdpl)',
+                        data: dataValues,
+                        borderColor: route.color,
+                        backgroundColor: route.color + '22',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 0,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `Ketinggian: ${ctx.parsed.y} mdpl`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { maxTicksLimit: 6, font: { size: 9 } }
+                        },
+                        y: {
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { size: 9 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderNavigationSteps(route) {
+            const container = document.getElementById('steps-container');
+            const list = document.getElementById('steps-list');
+            container.classList.remove('hidden');
+            list.innerHTML = '';
+
+            const iconMap = {
+                'depart': 'fa-circle-play text-blue-600',
+                'arrive': 'fa-flag-checkered text-red-600',
+                'straight': 'fa-arrow-up text-slate-500',
+                'turn_left': 'fa-arrow-left text-indigo-600',
+                'turn_right': 'fa-arrow-right text-indigo-600'
+            };
+
+            route.steps.forEach((step, idx) => {
+                const icon = iconMap[step.maneuver_type] || 'fa-location-arrow text-slate-500';
+                const item = document.createElement('div');
+                item.className = 'flex items-start gap-2.5 p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-100 transition';
+                item.innerHTML = `
+                    <div class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i class="fa-solid ${icon} text-xs"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-slate-800 text-xs">${step.instruction}</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">${step.distance_formatted} &bull; ${step.duration_formatted}</p>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
