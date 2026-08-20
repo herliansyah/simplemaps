@@ -23,6 +23,7 @@ class RouteAlternative
     private ElevationProfile $elevationProfile;
     private array $steps; // Array of RouteStep
     private ?FuelCalculationResult $fuelCalculation;
+    private ?TollCalculationResult $tollCalculation;
     private float $alleyPercentage;
     private string $color;
     private array $trafficInfo;
@@ -43,6 +44,7 @@ class RouteAlternative
      * @param float $alleyPercentage Persentase jalan tikus/gang pada rute (0 - 100%)
      * @param string $color Kode warna hex untuk rendering polyline Leaflet
      * @param array $trafficInfo Rincian informasi analisis kemacetan lalu lintas
+     * @param TollCalculationResult|null $tollCalculation Rincian deteksi dan tarif jalan tol
      */
     public function __construct(
         string $id,
@@ -57,7 +59,8 @@ class RouteAlternative
         ?FuelCalculationResult $fuelCalculation = null,
         float $alleyPercentage = 0.0,
         string $color = '#3b82f6',
-        array $trafficInfo = []
+        array $trafficInfo = [],
+        ?TollCalculationResult $tollCalculation = null
     ) {
         $this->id = $id;
         $this->type = $type;
@@ -72,6 +75,7 @@ class RouteAlternative
         $this->alleyPercentage = $alleyPercentage;
         $this->color = $color;
         $this->trafficInfo = $trafficInfo;
+        $this->tollCalculation = $tollCalculation;
     }
 
     public function getId(): string
@@ -139,6 +143,18 @@ class RouteAlternative
         return $this->color;
     }
 
+    public function getTollCalculation(): ?TollCalculationResult
+    {
+        return $this->tollCalculation;
+    }
+
+    public function getTotalTripCostIdr(): float
+    {
+        $fuelCost = $this->fuelCalculation ? $this->fuelCalculation->getTotalCostRupiah() : 0.0;
+        $tollCost = $this->tollCalculation ? $this->tollCalculation->getEstimatedTollCostIdr() : 0.0;
+        return $fuelCost + $tollCost;
+    }
+
     /**
      * Mengonversi seluruh data rute ke format array terstruktur.
      *
@@ -161,6 +177,7 @@ class RouteAlternative
         }, $this->steps);
 
         $distanceKm = round($this->distanceMeters / 1000, 2);
+        $totalCost = $this->getTotalTripCostIdr();
 
         return [
             'id' => $this->id,
@@ -177,6 +194,9 @@ class RouteAlternative
             'traffic_info' => $this->trafficInfo,
             'elevation_profile' => $this->elevationProfile->toArray(),
             'fuel_calculation' => $this->fuelCalculation ? $this->fuelCalculation->toArray() : null,
+            'toll_calculation' => $this->tollCalculation ? $this->tollCalculation->toArray() : null,
+            'total_trip_cost_idr' => round($totalCost),
+            'total_trip_cost_formatted' => 'Rp ' . number_format($totalCost, 0, ',', '.'),
             'steps_count' => count($this->steps),
             'steps' => $stepsArray,
             'coordinates' => $coordsArray

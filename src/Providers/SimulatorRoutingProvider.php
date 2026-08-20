@@ -35,7 +35,8 @@ class SimulatorRoutingProvider implements RoutingProviderInterface
             $request->getBaseFuelRate(),
             $request->getFuelType(),
             $request->getFuelPrice(),
-            $request->getDepartureTime()
+            $request->getDepartureTime(),
+            $request->getTollPreference()
         );
     }
 

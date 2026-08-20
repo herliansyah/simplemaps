@@ -227,6 +227,16 @@
                             </label>
                         </div>
 
+                        <!-- Preferensi Jalan Tol (Khusus Mobil) -->
+                        <div id="toll-toggle-container" class="pt-2 border-t border-slate-200 dark:border-slate-700">
+                            <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Preferensi Jalan Tol:</label>
+                            <select id="pref-toll" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                                <option value="allow" selected>Otomatis (Gunakan Tol Jika Cepat)</option>
+                                <option value="prefer">Prioritaskan / Harus Lewat Tol 🛣️</option>
+                                <option value="avoid">Hindari Jalan Tol (Non-Tol Bebas Tarif) 🚫</option>
+                            </select>
+                        </div>
+
                         <!-- Pengaturan BBM -->
                         <div id="fuel-settings-container" class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
                             <label class="block font-semibold text-slate-700 dark:text-slate-200">Jenis BBM & Efisiensi:</label>
@@ -612,10 +622,20 @@
                     }
 
                     const fuelContainer = document.getElementById('fuel-settings-container');
+                    const tollContainer = document.getElementById('toll-toggle-container');
+
                     if (state.mode === 'foot') {
                         fuelContainer.classList.add('opacity-40', 'pointer-events-none');
                     } else {
                         fuelContainer.classList.remove('opacity-40', 'pointer-events-none');
+                    }
+
+                    if (tollContainer) {
+                        if (state.mode === 'car') {
+                            tollContainer.classList.remove('hidden');
+                        } else {
+                            tollContainer.classList.add('hidden');
+                        }
                     }
 
                     calculateRoutes();
@@ -748,6 +768,7 @@
                 departure_time: document.getElementById('pref-departure-time').value,
                 alley_preference: document.getElementById('pref-alley').value,
                 avoid_steep_slopes: document.getElementById('pref-avoid-steep').checked,
+                toll_preference: document.getElementById('pref-toll')?.value || 'allow',
                 optimize_waypoints: document.getElementById('pref-optimize-waypoints').checked,
                 fuel_type: document.getElementById('fuel-type').value,
                 base_fuel_rate: parseFloat(document.getElementById('fuel-rate').value) || 12.0
@@ -859,15 +880,31 @@
 
                 let fuelSectionHtml = '';
                 if (route.fuel_calculation && state.mode !== 'foot') {
-                    fuelSectionHtml = `
-                        <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 grid grid-cols-2 gap-2 text-[11px]">
-                            <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                                <i class="fa-solid fa-oil-can text-slate-400 dark:text-slate-500"></i>
-                                <span>${route.fuel_calculation.total_liters} Liter</span>
+                    const toll = route.toll_calculation;
+                    const hasToll = toll && toll.has_toll;
+                    
+                    let tollBadgeHtml = '';
+                    if (hasToll) {
+                        tollBadgeHtml = `
+                            <div class="flex items-center justify-between text-[11px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-md border border-indigo-200 dark:border-indigo-800/50">
+                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-road text-xs"></i> Tarif Tol (${toll.toll_distance_km} km):</span>
+                                <span class="font-bold">${toll.toll_cost_formatted}</span>
                             </div>
-                            <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 justify-end">
-                                <i class="fa-solid fa-wallet text-emerald-600 dark:text-emerald-400"></i>
-                                <span>${route.fuel_calculation.total_cost_formatted}</span>
+                        `;
+                    }
+
+                    fuelSectionHtml = `
+                        <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 space-y-1.5">
+                            ${tollBadgeHtml}
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                                    <i class="fa-solid fa-oil-can text-slate-400 dark:text-slate-500"></i>
+                                    <span>BBM: ${route.fuel_calculation.total_liters} L (${route.fuel_calculation.total_cost_formatted})</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 justify-end">
+                                    <i class="fa-solid fa-wallet text-emerald-600 dark:text-emerald-400"></i>
+                                    <span>Total: ${route.total_trip_cost_formatted || route.fuel_calculation.total_cost_formatted}</span>
+                                </div>
                             </div>
                         </div>
                     `;

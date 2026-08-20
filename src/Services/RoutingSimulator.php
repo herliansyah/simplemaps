@@ -7,6 +7,7 @@ use App\Models\ElevationProfile;
 use App\Models\Maneuver;
 use App\Models\RouteAlternative;
 use App\Models\RouteStep;
+use App\Models\TollCalculationResult;
 use App\Utils\GeoMath;
 
 /**
@@ -19,15 +20,18 @@ class RoutingSimulator
     private ElevationService $elevationService;
     private FuelCalculationService $fuelCalculationService;
     private TrafficService $trafficService;
+    private TollRoadService $tollRoadService;
 
     public function __construct(
         ElevationService $elevationService,
         FuelCalculationService $fuelCalculationService,
-        ?TrafficService $trafficService = null
+        ?TrafficService $trafficService = null,
+        ?TollRoadService $tollRoadService = null
     ) {
         $this->elevationService = $elevationService;
         $this->fuelCalculationService = $fuelCalculationService;
         $this->trafficService = $trafficService ?? new TrafficService();
+        $this->tollRoadService = $tollRoadService ?? new TollRoadService();
     }
 
     /**
@@ -55,7 +59,8 @@ class RoutingSimulator
         ?float $fuelRate = null,
         string $fuelType = 'pertalite',
         ?float $fuelPrice = null,
-        string $departureTime = 'now'
+        string $departureTime = 'now',
+        string $tollPreference = 'allow'
     ): array {
         // Hitung jarak garis lurus dasar (Direct Distance)
         $directDistance = GeoMath::haversineDistance($origin, $destination);
@@ -134,6 +139,22 @@ class RoutingSimulator
             usort($routes, function (RouteAlternative $a, RouteAlternative $b) {
                 return $a->getType() === RouteAlternative::TYPE_ALLEY_ALTERNATIVE ? -1 : 1;
             });
+        } elseif ($tollPreference === 'prefer' && $mode === 'car') {
+            usort($routes, function (RouteAlternative $a, RouteAlternative $b) {
+                $aHasToll = $a->getTollCalculation() && $a->getTollCalculation()->hasTollRoad();
+                $bHasToll = $b->getTollCalculation() && $b->getTollCalculation()->hasTollRoad();
+                if ($aHasToll && !$bHasToll) return -1;
+                if (!$aHasToll && $bHasToll) return 1;
+                return 0;
+            });
+        } elseif ($tollPreference === 'avoid' && $mode === 'car') {
+            usort($routes, function (RouteAlternative $a, RouteAlternative $b) {
+                $aHasToll = $a->getTollCalculation() && $a->getTollCalculation()->hasTollRoad();
+                $bHasToll = $b->getTollCalculation() && $b->getTollCalculation()->hasTollRoad();
+                if (!$aHasToll && $bHasToll) return -1;
+                if ($aHasToll && !$bHasToll) return 1;
+                return 0;
+            });
         }
 
         return $routes;
@@ -198,6 +219,17 @@ class RoutingSimulator
         // Hasilkan langkah navigasi (RouteSteps)
         $steps = $this->generateSyntheticSteps($coordinatesWithElevation, $targetDistanceMeters, $durationSeconds, $type);
 
+        // Jika tipe fastest pada moda mobil dan jarak >= 5km, simulasikan segmen jalan tol
+        $tollCalc = null;
+        if ($mode === 'car') {
+            $tollCalc = $this->tollRoadService->analyzeTollSegments($steps, $mode);
+            if ($type === RouteAlternative::TYPE_FASTEST && $targetDistanceMeters >= 5000.0) {
+                $tollDistKm = round($distanceKm * 0.6, 1);
+                $tollCost = $tollDistKm * 1100.0;
+                $tollCalc = new TollCalculationResult(true, $tollDistKm, $tollCost, ['Tol Dalam Kota / Arteri Utama']);
+            }
+        }
+
         return new RouteAlternative(
             uniqid('sim_'),
             $type,
@@ -211,7 +243,8 @@ class RoutingSimulator
             $fuelCalc,
             $alleyRatio * 100.0,
             $colorHex,
-            $trafficInfo
+            $trafficInfo,
+            $tollCalc
         );
     }
 

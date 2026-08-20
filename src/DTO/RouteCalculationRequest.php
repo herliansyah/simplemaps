@@ -24,6 +24,7 @@ class RouteCalculationRequest
     private ?float $baseFuelRate;
     private string $departureTime;
     private bool $optimizeWaypoints;
+    private string $tollPreference;
 
     /**
      * Konstruktor RouteCalculationRequest.
@@ -39,6 +40,7 @@ class RouteCalculationRequest
      * @param float|null $baseFuelRate Efisiensi kendaraan (km/L)
      * @param string $departureTime Waktu keberangkatan ('now', 'morning_rush', 'evening_rush', 'off_peak')
      * @param bool $optimizeWaypoints Opsi optimasi urutan titik singgah (TSP)
+     * @param string|bool $tollPreference Preferensi jalan tol ('allow', 'avoid', 'prefer') atau boolean avoid_toll
      */
     public function __construct(
         Coordinates $origin,
@@ -51,7 +53,8 @@ class RouteCalculationRequest
         ?float $fuelPrice = null,
         ?float $baseFuelRate = null,
         string $departureTime = 'now',
-        bool $optimizeWaypoints = false
+        bool $optimizeWaypoints = false,
+        $tollPreference = 'allow'
     ) {
         $this->origin = $origin;
         $this->destination = $destination;
@@ -64,6 +67,13 @@ class RouteCalculationRequest
         $this->baseFuelRate = $baseFuelRate;
         $this->departureTime = strtolower($departureTime);
         $this->optimizeWaypoints = $optimizeWaypoints;
+
+        if (is_bool($tollPreference)) {
+            $this->tollPreference = $tollPreference ? 'avoid' : 'allow';
+        } else {
+            $val = strtolower((string) $tollPreference);
+            $this->tollPreference = in_array($val, ['allow', 'avoid', 'prefer']) ? $val : 'allow';
+        }
     }
 
     public function getOrigin(): Coordinates
@@ -129,6 +139,21 @@ class RouteCalculationRequest
         return $this->optimizeWaypoints;
     }
 
+    public function getTollPreference(): string
+    {
+        return $this->tollPreference;
+    }
+
+    public function shouldAvoidTollRoads(): bool
+    {
+        return $this->tollPreference === 'avoid';
+    }
+
+    public function shouldPreferTollRoads(): bool
+    {
+        return $this->tollPreference === 'prefer';
+    }
+
     /**
      * Membuat objek DTO dari array data request JSON / HTTP body.
      *
@@ -156,6 +181,13 @@ class RouteCalculationRequest
             }
         }
 
+        $tollPref = 'allow';
+        if (isset($data['toll_preference'])) {
+            $tollPref = $data['toll_preference'];
+        } elseif (!empty($data['avoid_toll_roads'])) {
+            $tollPref = filter_var($data['avoid_toll_roads'], FILTER_VALIDATE_BOOLEAN) ? 'avoid' : 'allow';
+        }
+
         return new self(
             $origin,
             $destination,
@@ -167,7 +199,8 @@ class RouteCalculationRequest
             isset($data['fuel_price']) ? (float) $data['fuel_price'] : null,
             isset($data['base_fuel_rate']) ? (float) $data['base_fuel_rate'] : null,
             $data['departure_time'] ?? 'now',
-            filter_var($data['optimize_waypoints'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            filter_var($data['optimize_waypoints'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            $tollPref
         );
     }
 }

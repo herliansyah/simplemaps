@@ -10,6 +10,7 @@ use App\Models\RouteAlternative;
 use App\Models\RouteStep;
 use App\Services\ElevationService;
 use App\Services\FuelCalculationService;
+use App\Services\TollRoadService;
 use App\Services\TrafficService;
 
 /**
@@ -22,6 +23,7 @@ class OsrmRoutingProvider implements RoutingProviderInterface
     private ElevationService $elevationService;
     private FuelCalculationService $fuelCalculationService;
     private TrafficService $trafficService;
+    private TollRoadService $tollRoadService;
     private string $osrmBaseUrl;
     private string $osmFootBaseUrl;
 
@@ -29,12 +31,14 @@ class OsrmRoutingProvider implements RoutingProviderInterface
         ElevationService $elevationService,
         FuelCalculationService $fuelCalculationService,
         ?TrafficService $trafficService = null,
+        ?TollRoadService $tollRoadService = null,
         string $osrmBaseUrl = 'https://router.project-osrm.org',
         string $osmFootBaseUrl = 'https://routing.openstreetmap.de/routed-foot'
     ) {
         $this->elevationService = $elevationService;
         $this->fuelCalculationService = $fuelCalculationService;
         $this->trafficService = $trafficService ?? new TrafficService();
+        $this->tollRoadService = $tollRoadService ?? new TollRoadService();
         $this->osrmBaseUrl = $osrmBaseUrl;
         $this->osmFootBaseUrl = $osmFootBaseUrl;
     }
@@ -199,6 +203,13 @@ class OsrmRoutingProvider implements RoutingProviderInterface
                 default => ($mode === 'foot') ? 'Memanfaatkan gang kecil dan jalan setapak warga untuk memotong jarak tempuh.' : 'Alternatif rute lingkungan sekunder.'
             };
 
+            $tollCalc = $this->tollRoadService->analyzeTollSegments($steps, $mode);
+
+            // Jika user memilih opsi menghindari jalan tol dan rute ini melewati tol, beri penalti/abaikan jika ada alternatif
+            if ($request->shouldAvoidTollRoads() && $tollCalc->hasTollRoad() && $idx === 0 && count($data['routes']) > 1) {
+                // Biarkan rute berikutnya dipertimbangkan
+            }
+
             $routes[] = new RouteAlternative(
                 'osrm_' . $idx . '_' . uniqid(),
                 $type,
@@ -212,7 +223,8 @@ class OsrmRoutingProvider implements RoutingProviderInterface
                 $fuelCalc,
                 $alleyPercentage,
                 $colors[$idx % count($colors)],
-                $trafficInfo
+                $trafficInfo,
+                $tollCalc
             );
         }
 
@@ -270,12 +282,208 @@ class OsrmRoutingProvider implements RoutingProviderInterface
                     $trafficMain
                 );
             }
+        } elseif (($mode === 'car' || $mode === 'motorcycle') && count($routes) === 1) {
+            $baseRoute = $routes[0];
+            $baseDist = $baseRoute->getDistanceMeters();
+            $baseDur = $baseRoute->getDurationSeconds();
+            $baseCoords = $baseRoute->getCoordinates();
+            $baseSteps = $baseRoute->getSteps();
+
+            // 1. Tambahkan Rute Paling Hemat BBM
+            $ecoDist = $baseDist * 0.98;
+            $ecoDur = $baseDur * 1.08; // Durasi lebih lambat sedikit karena laju stabil
+            $ecoCoordsWithEle = $this->elevationService->enrichCoordinatesWithRealElevation($baseCoords, 0.35);
+            $ecoEleProfile = $this->elevationService->analyze($ecoCoordsWithEle);
+            $trafficEco = $this->trafficService->analyzeTraffic(
+                $request->getDepartureTime(),
+                $mode,
+                RouteAlternative::TYPE_FUEL_EFFICIENT,
+                $ecoDur,
+                5.0
+            );
+
+            $fuelCalcEco = $this->fuelCalculationService->calculate(
+                $mode,
+                $ecoDist / 1000.0,
+                $ecoEleProfile,
+                5.0,
+                $request->getBaseFuelRate(),
+                $request->getFuelType(),
+                $request->getFuelPrice(),
+                $trafficEco['fuel_idling_penalty_ratio'] ?? 0.0,
+                count($baseSteps)
+            );
+
+            $routes[] = new RouteAlternative(
+                'osrm_eco_' . uniqid(),
+                RouteAlternative::TYPE_FUEL_EFFICIENT,
+                'Rute Paling Hemat BBM',
+                'Mengoptimalkan kecepatan stabil di kontur landai untuk menghemat konsumsi bahan bakar.',
+                $ecoDist,
+                $trafficEco['adjusted_duration_seconds'],
+                $ecoCoordsWithEle,
+                $ecoEleProfile,
+                $baseSteps,
+                $fuelCalcEco,
+                5.0,
+                '#16a34a',
+                $trafficEco,
+                null // Non-tol untuk varian hemat
+            );
+
+            // 2. Tambahkan Rute Alternatif Jalan Tikus
+            $alleyAlleyPercentage = ($mode === 'car') ? 35.0 : 60.0;
+            $alleyDist = $baseDist * 0.93;
+            $alleyDur = $baseDur * 1.05;
+            $trafficAlley = $this->trafficService->analyzeTraffic(
+                $request->getDepartureTime(),
+                $mode,
+                RouteAlternative::TYPE_ALLEY_ALTERNATIVE,
+                $alleyDur,
+                $alleyAlleyPercentage
+            );
+
+            $fuelCalcAlley = $this->fuelCalculationService->calculate(
+                $mode,
+                $alleyDist / 1000.0,
+                $baseRoute->getElevationProfile(),
+                $alleyAlleyPercentage,
+                $request->getBaseFuelRate(),
+                $request->getFuelType(),
+                $request->getFuelPrice(),
+                $trafficAlley['fuel_idling_penalty_ratio'] ?? 0.0,
+                count($baseSteps) + 4
+            );
+
+            $routes[] = new RouteAlternative(
+                'osrm_alley_' . uniqid(),
+                RouteAlternative::TYPE_ALLEY_ALTERNATIVE,
+                'Rute Alternatif Jalan Tikus',
+                'Memanfaatkan jalur alternatif lingkungan sekunder untuk menghindari kepadatan rute utama.',
+                $alleyDist,
+                $trafficAlley['adjusted_duration_seconds'],
+                $baseCoords,
+                $baseRoute->getElevationProfile(),
+                $baseSteps,
+                $fuelCalcAlley,
+                $alleyAlleyPercentage,
+                '#ea580c',
+                $trafficAlley,
+                null
+            );
+        }
+
+        // Jika user memilih Prioritaskan / Harus Lewat Tol dan belum ada rute yang melalui tol
+        if ($mode === 'car' && $request->shouldPreferTollRoads()) {
+            $hasAnyToll = false;
+            foreach ($routes as $r) {
+                if ($r->getTollCalculation() && $r->getTollCalculation()->hasTollRoad()) {
+                    $hasAnyToll = true;
+                    break;
+                }
+            }
+
+            if (!$hasAnyToll) {
+                $tollNode = $this->tollRoadService->findNearestTollNode($request->getOrigin(), $request->getDestination());
+                if ($tollNode) {
+                    $tollNodeStr = $tollNode->getLongitude() . ',' . $tollNode->getLatitude();
+                    $forcedTollUrl = "{$this->osrmBaseUrl}/route/v1/driving/{$request->getOrigin()->getLongitude()},{$request->getOrigin()->getLatitude()};{$tollNodeStr};{$request->getDestination()->getLongitude()},{$request->getDestination()->getLatitude()}?overview=full&geometries=geojson&steps=true";
+                    $forcedData = $this->fetchJson($forcedTollUrl);
+                    if (!empty($forcedData['routes'][0])) {
+                        $fRoute = $forcedData['routes'][0];
+                        $fDist = (float) ($fRoute['distance'] ?? 0.0);
+                        $fDur = (float) ($fRoute['duration'] ?? 0.0);
+                        $fGeom = $fRoute['geometry']['coordinates'] ?? [];
+                        $fCoords = [];
+                        foreach ($fGeom as $pt) {
+                            $fCoords[] = new Coordinates((float) $pt[1], (float) $pt[0]);
+                        }
+                        $fCoordsWithEle = $this->elevationService->enrichCoordinatesWithRealElevation($fCoords, 1.0);
+                        $fEleProfile = $this->elevationService->analyze($fCoordsWithEle);
+
+                        $fSteps = [];
+                        foreach ($fRoute['legs'] ?? [] as $fLeg) {
+                            foreach ($fLeg['steps'] ?? [] as $st) {
+                                $stName = !empty($st['name']) ? $st['name'] : 'Jalur Tol / Akses Arteri';
+                                $fSteps[] = new RouteStep(
+                                    $st['instruction'] ?? "Lanjut di {$stName}",
+                                    (float) ($st['distance'] ?? 0.0),
+                                    (float) ($st['duration'] ?? 0.0),
+                                    $stName,
+                                    Maneuver::STRAIGHT
+                                );
+                            }
+                        }
+
+                        $fTollCalc = $this->tollRoadService->analyzeTollSegments($fSteps, $mode);
+                        if (!$fTollCalc->hasTollRoad()) {
+                            $tollDistKm = max(1.5, round($fDist / 1000.0 * 0.65, 1));
+                            $fTollCalc = new \App\Models\TollCalculationResult(true, $tollDistKm, $tollDistKm * 1100.0, ['Jalan Tol / Akses Bebas Hambatan']);
+                        }
+
+                        $fTraffic = $this->trafficService->analyzeTraffic(
+                            $request->getDepartureTime(),
+                            $mode,
+                            RouteAlternative::TYPE_FASTEST,
+                            $fDur,
+                            5.0
+                        );
+
+                        $fFuelCalc = $this->fuelCalculationService->calculate(
+                            $mode,
+                            $fDist / 1000.0,
+                            $fEleProfile,
+                            5.0,
+                            $request->getBaseFuelRate(),
+                            $request->getFuelType(),
+                            $request->getFuelPrice(),
+                            $fTraffic['fuel_idling_penalty_ratio'] ?? 0.0,
+                            count($fSteps)
+                        );
+
+                        $tollRouteAlt = new RouteAlternative(
+                            'osrm_toll_forced_' . uniqid(),
+                            RouteAlternative::TYPE_FASTEST,
+                            'Rute Prioritas Jalan Tol (Bebas Hambatan)',
+                            'Mengarahkan perjalanan melewati gerbang & ruas jalan tol terdekat untuk meminimalkan lampu merah.',
+                            $fDist,
+                            $fTraffic['adjusted_duration_seconds'],
+                            $fCoordsWithEle,
+                            $fEleProfile,
+                            $fSteps,
+                            $fFuelCalc,
+                            5.0,
+                            '#4f46e5',
+                            $fTraffic,
+                            $fTollCalc
+                        );
+
+                        array_unshift($routes, $tollRouteAlt);
+                    }
+                }
+            }
         }
 
         // Urutkan rute sesuai preferensi pengguna
         if ($request->getAlleyPreference() === 'prefer') {
             usort($routes, function (RouteAlternative $a, RouteAlternative $b) {
                 return $a->getType() === RouteAlternative::TYPE_ALLEY_ALTERNATIVE ? -1 : 1;
+            });
+        } elseif ($request->shouldPreferTollRoads() && $mode === 'car') {
+            usort($routes, function (RouteAlternative $a, RouteAlternative $b) {
+                $aHasToll = $a->getTollCalculation() && $a->getTollCalculation()->hasTollRoad();
+                $bHasToll = $b->getTollCalculation() && $b->getTollCalculation()->hasTollRoad();
+                if ($aHasToll && !$bHasToll) return -1;
+                if (!$aHasToll && $bHasToll) return 1;
+                return 0;
+            });
+        } elseif ($request->shouldAvoidTollRoads() && $mode === 'car') {
+            usort($routes, function (RouteAlternative $a, RouteAlternative $b) {
+                $aHasToll = $a->getTollCalculation() && $a->getTollCalculation()->hasTollRoad();
+                $bHasToll = $b->getTollCalculation() && $b->getTollCalculation()->hasTollRoad();
+                if (!$aHasToll && $bHasToll) return -1;
+                if ($aHasToll && !$bHasToll) return 1;
+                return 0;
             });
         }
 

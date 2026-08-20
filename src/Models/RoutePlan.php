@@ -64,8 +64,22 @@ class RoutePlan
             return null;
         }
 
-        $fastest = $this->routes[0] ?? null;
-        $eco = $this->routes[1] ?? null;
+        $fastest = null;
+        $eco = null;
+
+        foreach ($this->routes as $r) {
+            if ($r->getType() === RouteAlternative::TYPE_FASTEST && !$fastest) {
+                $fastest = $r;
+            } elseif ($r->getType() === RouteAlternative::TYPE_FUEL_EFFICIENT && !$eco) {
+                $eco = $r;
+            }
+        }
+
+        if (!$fastest || !$eco) {
+            // Fallback ke 2 rute pertama jika tipe tidak cocok
+            $fastest = $this->routes[0] ?? null;
+            $eco = $this->routes[1] ?? null;
+        }
 
         if (!$fastest || !$eco) {
             return null;
@@ -76,12 +90,12 @@ class RoutePlan
         $litersSaved = 0.0;
 
         if ($this->mode !== 'foot') {
-            $fastestCost = $fastest->getFuelCalculation()->getTotalCostRupiah();
-            $ecoCost = $eco->getFuelCalculation()->getTotalCostRupiah();
+            $fastestCost = $fastest->getTotalTripCostIdr();
+            $ecoCost = $eco->getTotalTripCostIdr();
             $costDiffIdr = (float) ($fastestCost - $ecoCost);
 
-            $fastestLiters = $fastest->getFuelCalculation()->getTotalConsumptionLiters();
-            $ecoLiters = $eco->getFuelCalculation()->getTotalConsumptionLiters();
+            $fastestLiters = $fastest->getFuelCalculation() ? $fastest->getFuelCalculation()->getTotalConsumptionLiters() : 0.0;
+            $ecoLiters = $eco->getFuelCalculation() ? $eco->getFuelCalculation()->getTotalConsumptionLiters() : 0.0;
             $litersSaved = max(0.0, $fastestLiters - $ecoLiters);
         }
 
