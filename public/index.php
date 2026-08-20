@@ -48,6 +48,7 @@ if (file_exists(BASE_PATH . '/vendor/autoload.php')) {
 
 use App\Controllers\GeocodingController;
 use App\Controllers\RouteCalculationController;
+use App\Controllers\RouteExportController;
 use App\Utils\Env;
 use App\Utils\Router;
 use App\Utils\Response;
@@ -76,6 +77,10 @@ $router->get('/api/geocoding/search', [GeocodingController::class, 'search']);
 
 // Endpoint Kalkulasi Rute & Estimasi BBM
 $router->post('/api/routes/calculate', [RouteCalculationController::class, 'calculate']);
+
+// Endpoint Ekspor Rute ke Format GPX dan GeoJSON
+$router->post('/api/routes/export/gpx', [RouteExportController::class, 'exportGpx']);
+$router->post('/api/routes/export/geojson', [RouteExportController::class, 'exportGeoJson']);
 
 $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 

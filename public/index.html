@@ -965,7 +965,30 @@
                     ${weatherAlertHtml}
                     ${trafficBadgeHtml}
                     ${fuelSectionHtml}
+                    
+                    <!-- Action Bar Ekspor Rute -->
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between gap-1.5 text-[10px]">
+                        <span class="text-slate-400 dark:text-slate-500 font-medium">Ekspor:</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" class="btn-export-gpx px-2 py-1 bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 rounded-md transition font-semibold flex items-center gap-1" title="Unduh format GPX 1.1 untuk GPS Garmin/Strava">
+                                <i class="fa-solid fa-file-code text-[10px]"></i> GPX
+                            </button>
+                            <button type="button" class="btn-export-geojson px-2 py-1 bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 rounded-md transition font-semibold flex items-center gap-1" title="Unduh format GeoJSON standar RFC 7946">
+                                <i class="fa-solid fa-file-lines text-[10px]"></i> GeoJSON
+                            </button>
+                        </div>
+                    </div>
                 `;
+
+                // Event listener ekspor file
+                card.querySelector('.btn-export-gpx').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    exportRouteFile(route, 'gpx');
+                });
+                card.querySelector('.btn-export-geojson').addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    exportRouteFile(route, 'geojson');
+                });
 
                 card.addEventListener('click', () => selectRoute(route.id));
                 routesList.appendChild(card);
@@ -1310,6 +1333,34 @@
             if (activeEl) {
                 activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border-blue-500 dark:border-blue-400 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
                 activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        async function exportRouteFile(route, format) {
+            try {
+                const url = getApiUrl(`api/routes/export/${format}`);
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(route)
+                });
+
+                if (!response.ok) {
+                    throw new Error('Gagal mengekspor rute');
+                }
+
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                const cleanName = (route.title || 'rute_simplemaps').toLowerCase().replace(/[^a-z0-9]/g, '_');
+                a.download = `${cleanName}_${new Date().toISOString().slice(0,10)}.${format === 'gpx' ? 'gpx' : 'geojson'}`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(downloadUrl);
+            } catch (e) {
+                alert('Gagal mengunduh berkas rute: ' + e.message);
             }
         }
     </script>

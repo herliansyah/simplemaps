@@ -67,6 +67,11 @@ class RouteStep
         return $this->maneuverType;
     }
 
+    public function getManeuver(): string
+    {
+        return $this->maneuverType;
+    }
+
     public function getCoordinates(): ?Coordinates
     {
         return $this->coordinates;
