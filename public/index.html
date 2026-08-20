@@ -9,6 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
@@ -47,14 +48,14 @@
             height: 5px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: #f1f5f9;
+            background: rgba(0, 0, 0, 0.05);
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
+            background: #94a3b8;
             border-radius: 4px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+            background: #64748b;
         }
         @keyframes pulse-ring {
             0% { transform: scale(0.8); opacity: 0.9; }
@@ -66,36 +67,44 @@
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden font-sans antialiased">
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden font-sans antialiased transition-colors duration-300">
 
     <!-- Top Navigation Bar -->
-    <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between shadow-sm z-30 flex-shrink-0">
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between shadow-sm z-30 flex-shrink-0 transition-colors">
         <div class="flex items-center space-x-3">
             <div class="w-9 h-9 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-500/30">
                 <i class="fa-solid fa-route text-lg"></i>
             </div>
             <div>
-                <h1 class="font-bold text-base text-slate-900 tracking-tight flex items-center gap-2">
-                    SimpleMaps <span class="bg-blue-100 text-blue-800 text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">v2.0 Pro</span>
+                <h1 class="font-bold text-base text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+                    SimpleMaps <span class="bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">v2.0 Pro</span>
                 </h1>
-                <p class="text-[11px] text-slate-500 font-medium">Navigasi Multi-Moda, Jalan Tikus & Optimasi Hemat BBM</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Navigasi Multi-Moda, Jalan Tikus & Optimasi Hemat BBM</p>
             </div>
         </div>
 
-        <!-- Quick Status Badges -->
-        <div class="hidden md:flex items-center space-x-4 text-xs font-medium">
-            <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200">
-                <i class="fa-solid fa-leaf text-emerald-500"></i>
-                <span>Model Eco-Fuel</span>
+        <div class="flex items-center space-x-3">
+            <!-- Quick Status Badges (Desktop) -->
+            <div class="hidden md:flex items-center space-x-3 text-xs font-medium">
+                <div class="flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                    <i class="fa-solid fa-leaf text-emerald-500"></i>
+                    <span>Model Eco-Fuel</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <i class="fa-solid fa-traffic-light text-blue-500"></i>
+                    <span>Jam Sibuk</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <i class="fa-solid fa-layer-group text-amber-500"></i>
+                    <span>Multi-Waypoints</span>
+                </div>
             </div>
-            <div class="flex items-center gap-1.5 bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg border border-blue-200">
-                <i class="fa-solid fa-traffic-light text-blue-500"></i>
-                <span>Model Jam Sibuk</span>
-            </div>
-            <div class="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg border border-amber-200">
-                <i class="fa-solid fa-layer-group text-amber-500"></i>
-                <span>Multi-Waypoints (TSP)</span>
-            </div>
+
+            <!-- Dark Mode Toggle Button -->
+            <button type="button" id="btn-theme-toggle" title="Ganti Tema (Terang / Gelap)" 
+                class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition shadow-sm flex items-center justify-center">
+                <i class="fa-solid fa-moon text-sm" id="theme-icon"></i>
+            </button>
         </div>
     </header>
 
@@ -103,38 +112,38 @@
     <div class="flex-1 flex overflow-hidden relative">
 
         <!-- Sidebar / Control Panel (Left) -->
-        <aside class="w-full md:w-[460px] lg:w-[490px] bg-white border-r border-slate-200 flex flex-col z-20 shadow-xl md:shadow-none flex-shrink-0">
+        <aside class="w-full md:w-[460px] lg:w-[490px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-20 shadow-xl md:shadow-none flex-shrink-0 transition-colors">
             
             <!-- Mode Selector Tabs -->
-            <div class="p-3 bg-slate-50/80 border-b border-slate-200 flex-shrink-0">
-                <div class="grid grid-cols-3 gap-1 bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
-                    <button type="button" data-mode="car" class="mode-btn active py-2 rounded-lg flex items-center justify-center gap-2 transition bg-white text-blue-600 shadow-sm">
+            <div class="p-3 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
+                <div class="grid grid-cols-3 gap-1 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold">
+                    <button type="button" data-mode="car" class="mode-btn active py-2 rounded-lg flex items-center justify-center gap-2 transition bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm">
                         <i class="fa-solid fa-car-side"></i> Mobil
                     </button>
-                    <button type="button" data-mode="motorcycle" class="mode-btn py-2 rounded-lg flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900">
+                    <button type="button" data-mode="motorcycle" class="mode-btn py-2 rounded-lg flex items-center justify-center gap-2 transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                         <i class="fa-solid fa-motorcycle"></i> Motor
                     </button>
-                    <button type="button" data-mode="foot" class="mode-btn py-2 rounded-lg flex items-center justify-center gap-2 transition text-slate-600 hover:text-slate-900">
+                    <button type="button" data-mode="foot" class="mode-btn py-2 rounded-lg flex items-center justify-center gap-2 transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
                         <i class="fa-solid fa-person-walking"></i> Jalan Kaki
                     </button>
                 </div>
             </div>
 
             <!-- Route Input Form -->
-            <div class="p-3.5 border-b border-slate-200 space-y-2.5 bg-white flex-shrink-0">
+            <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-2.5 bg-white dark:bg-slate-900 flex-shrink-0 transition-colors">
                 <div class="space-y-2">
                     <!-- Origin -->
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600 dark:text-emerald-400">
                             <i class="fa-solid fa-circle-dot text-sm"></i>
                         </div>
                         <input type="text" id="input-origin" placeholder="Cari titik awal keberangkatan..." 
-                            class="w-full pl-9 pr-10 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                            class="w-full pl-9 pr-10 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
                             value="Monumen Nasional (Monas), Jakarta Pusat">
-                        <button type="button" id="btn-gps" title="Gunakan Lokasi Saya" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600">
+                        <button type="button" id="btn-gps" title="Gunakan Lokasi Saya" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
                             <i class="fa-solid fa-crosshairs"></i>
                         </button>
-                        <div id="origin-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                        <div id="origin-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
                     </div>
 
                     <!-- Dynamic Waypoints Container -->
@@ -142,52 +151,52 @@
 
                     <!-- Add Waypoint & Swap Buttons -->
                     <div class="flex justify-between items-center px-1">
-                        <button type="button" id="btn-add-waypoint" class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1.5 py-1 px-2 rounded-md hover:bg-blue-50 transition">
+                        <button type="button" id="btn-add-waypoint" class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold flex items-center gap-1.5 py-1 px-2 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/40 transition">
                             <i class="fa-solid fa-plus-circle"></i> Tambah Titik Singgah
                         </button>
-                        <button type="button" id="btn-swap" class="text-xs text-slate-500 hover:text-blue-600 px-2 py-1 rounded-md flex items-center gap-1 hover:bg-slate-100 transition">
+                        <button type="button" id="btn-swap" class="text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-2 py-1 rounded-md flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                             <i class="fa-solid fa-arrow-down-up-across-line text-[10px]"></i> Tukar Arah
                         </button>
                     </div>
 
                     <!-- Destination -->
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-red-600">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-red-600 dark:text-red-400">
                             <i class="fa-solid fa-location-dot text-sm"></i>
                         </div>
                         <input type="text" id="input-destination" placeholder="Cari lokasi tujuan akhir..." 
-                            class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                            class="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
                             value="Senayan City Mall, Jakarta Selatan">
-                        <div id="dest-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                        <div id="dest-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
                     </div>
                 </div>
 
                 <!-- Preferensi Lanjutan (Collapsible) -->
                 <div class="mt-2">
-                    <button type="button" id="btn-toggle-options" class="w-full flex items-center justify-between text-xs text-slate-600 hover:text-slate-900 py-1 px-2 rounded-lg hover:bg-slate-100 font-medium">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-sliders text-slate-500"></i> Pengaturan Rute, Macet & BBM</span>
+                    <button type="button" id="btn-toggle-options" class="w-full flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white py-1 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-medium">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-sliders text-slate-500 dark:text-slate-400"></i> Pengaturan Rute, Macet & BBM</span>
                         <i class="fa-solid fa-chevron-down text-[10px] transition-transform" id="icon-options-chevron"></i>
                     </button>
 
-                    <div id="options-panel" class="hidden mt-2 p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-3 text-xs">
+                    <div id="options-panel" class="hidden mt-2 p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
                         <!-- Opsi Optimasi Titik Singgah (TSP) -->
                         <div class="flex items-center justify-between">
                             <div>
-                                <span class="font-semibold text-slate-700 block">Optimalkan Urutan Singgah (TSP)</span>
-                                <span class="text-[10px] text-slate-500">Otomatis urutkan rute paling hemat & pendek</span>
+                                <span class="font-semibold text-slate-700 dark:text-slate-200 block">Optimalkan Urutan Singgah (TSP)</span>
+                                <span class="text-[10px] text-slate-500 dark:text-slate-400">Otomatis urutkan rute paling hemat & pendek</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="pref-optimize-waypoints" class="sr-only peer" checked>
-                                <div class="w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div class="w-8 h-4 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
                             </label>
                         </div>
 
                         <!-- Pilihan Waktu Jam Sibuk -->
-                        <div class="pt-2 border-t border-slate-200">
-                            <label class="block font-semibold text-slate-700 mb-1 flex items-center gap-1.5">
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+                            <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
                                 <i class="fa-solid fa-traffic-light text-amber-500"></i> Simulasi Kemacetan / Jam Berangkat:
                             </label>
-                            <select id="pref-departure-time" class="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                            <select id="pref-departure-time" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
                                 <option value="now" selected>🕒 Waktu Saat Ini (Otomatis)</option>
                                 <option value="morning_rush">🌅 Jam Sibuk Pagi (07.00 - 09.30) - Macet</option>
                                 <option value="evening_rush">🌆 Jam Sibuk Sore (16.30 - 19.30) - Macet</option>
@@ -197,9 +206,9 @@
                         </div>
 
                         <!-- Opsi Jalan Tikus -->
-                        <div class="pt-2 border-t border-slate-200">
-                            <label class="block font-semibold text-slate-700 mb-1">Preferensi Jalan Tikus (Alley):</label>
-                            <select id="pref-alley" class="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+                            <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Preferensi Jalan Tikus (Alley):</label>
+                            <select id="pref-alley" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
                                 <option value="avoid">Hindari Jalan Tikus (Utamakan Jalan Raya)</option>
                                 <option value="allow">Izinkan Jika Efisien</option>
                                 <option value="prefer">Prioritaskan Jalan Tikus (Khusus Motor/Pintasan)</option>
@@ -207,32 +216,32 @@
                         </div>
 
                         <!-- Filter Tanjakan Curam -->
-                        <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
                             <div>
-                                <span class="font-semibold text-slate-700 block">Hindari Tanjakan Curam</span>
-                                <span class="text-[10px] text-slate-500">Filter kemiringan jalan ≥ 8%</span>
+                                <span class="font-semibold text-slate-700 dark:text-slate-200 block">Hindari Tanjakan Curam</span>
+                                <span class="text-[10px] text-slate-500 dark:text-slate-400">Filter kemiringan jalan ≥ 8%</span>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="pref-avoid-steep" class="sr-only peer">
-                                <div class="w-8 h-4 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
+                                <div class="w-8 h-4 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
                             </label>
                         </div>
 
                         <!-- Pengaturan BBM -->
-                        <div id="fuel-settings-container" class="pt-2 border-t border-slate-200 space-y-2">
-                            <label class="block font-semibold text-slate-700">Jenis BBM & Efisiensi:</label>
+                        <div id="fuel-settings-container" class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
+                            <label class="block font-semibold text-slate-700 dark:text-slate-200">Jenis BBM & Efisiensi:</label>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <span class="text-[10px] text-slate-500 block mb-0.5">Jenis Bahan Bakar:</span>
-                                    <select id="fuel-type" class="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                                    <span class="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Jenis Bahan Bakar:</span>
+                                    <select id="fuel-type" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
                                         <option value="pertalite" selected>Pertalite (Rp 10.000/L)</option>
                                         <option value="pertamax">Pertamax (Rp 12.950/L)</option>
                                         <option value="solar">Solar (Rp 6.800/L)</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <span class="text-[10px] text-slate-500 block mb-0.5">Efisiensi (km/L):</span>
-                                    <input type="number" id="fuel-rate" class="w-full p-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-blue-500 focus:outline-none" value="12.0" step="0.5" min="1">
+                                    <span class="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Efisiensi (km/L):</span>
+                                    <input type="number" id="fuel-rate" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none" value="12.0" step="0.5" min="1">
                                 </div>
                             </div>
                         </div>
@@ -251,31 +260,31 @@
                 
                 <!-- Loading State -->
                 <div id="loading-state" class="hidden py-10 flex flex-col items-center justify-center text-center space-y-3">
-                    <div class="w-9 h-9 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-                    <p class="text-xs font-semibold text-slate-600">Menghitung rute, optimasi multi-waypoint & profil BBM...</p>
+                    <div class="w-9 h-9 border-4 border-blue-200 dark:border-blue-900 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin"></div>
+                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300">Menghitung rute, optimasi multi-waypoint & profil BBM...</p>
                 </div>
 
                 <!-- Empty Initial State -->
-                <div id="empty-state" class="py-10 text-center text-slate-400 space-y-2">
-                    <i class="fa-solid fa-map-location-dot text-4xl text-slate-300"></i>
+                <div id="empty-state" class="py-10 text-center text-slate-400 dark:text-slate-500 space-y-2">
+                    <i class="fa-solid fa-map-location-dot text-4xl text-slate-300 dark:text-slate-600"></i>
                     <p class="text-xs font-medium">Tentukan titik perjalanan, lalu klik <strong>Cari & Bandingkan Rute</strong>.</p>
                 </div>
 
                 <!-- TSP Optimization Saved Banner -->
-                <div id="optimization-banner" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 shadow-sm text-xs">
+                <div id="optimization-banner" class="hidden p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-start gap-2.5 shadow-sm text-xs">
                     <div class="p-1.5 bg-amber-500 text-white rounded-lg"><i class="fa-solid fa-route"></i></div>
                     <div>
-                        <h4 class="font-bold text-amber-900" id="opt-title">Urutan Titik Singgah Dioptimalkan!</h4>
-                        <p class="text-[11px] text-amber-800 mt-0.5" id="opt-desc"></p>
+                        <h4 class="font-bold text-amber-900 dark:text-amber-200" id="opt-title">Urutan Titik Singgah Dioptimalkan!</h4>
+                        <p class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5" id="opt-desc"></p>
                     </div>
                 </div>
 
                 <!-- Fuel Savings Highlight Card -->
-                <div id="savings-banner" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-2.5 shadow-sm">
+                <div id="savings-banner" class="hidden p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl flex items-start gap-2.5 shadow-sm">
                     <div class="p-1.5 bg-emerald-500 text-white rounded-lg"><i class="fa-solid fa-piggy-bank text-sm"></i></div>
                     <div class="text-xs">
-                        <h4 class="font-bold text-emerald-900" id="savings-title">Hemat BBM hingga Rp 0!</h4>
-                        <p class="text-[11px] text-emerald-700 mt-0.5" id="savings-desc">Memilih rute hemat BBM mengurangi biaya bensin Anda.</p>
+                        <h4 class="font-bold text-emerald-900 dark:text-emerald-200" id="savings-title">Hemat BBM hingga Rp 0!</h4>
+                        <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5" id="savings-desc">Memilih rute hemat BBM mengurangi biaya bensin Anda.</p>
                     </div>
                 </div>
 
@@ -283,26 +292,26 @@
                 <div id="routes-list" class="space-y-2.5"></div>
 
                 <!-- Elevation Profile Chart Section -->
-                <div id="elevation-chart-container" class="hidden bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                <div id="elevation-chart-container" class="hidden bg-white dark:bg-slate-800/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                            <i class="fa-solid fa-chart-area text-blue-600"></i> Profil Ketinggian & Elevasi Rute
+                        <h4 class="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-area text-blue-600 dark:text-blue-400"></i> Profil Ketinggian & Elevasi Rute
                         </h4>
-                        <span id="elevation-stat" class="text-[10px] text-slate-500 font-medium"></span>
+                        <span id="elevation-stat" class="text-[10px] text-slate-500 dark:text-slate-400 font-medium"></span>
                     </div>
-                    <p class="text-[10px] text-slate-400 italic">💡 Klik titik pada grafik untuk melihat posisinya di peta & langkah navigasi.</p>
+                    <p class="text-[10px] text-slate-400 dark:text-slate-500 italic">💡 Klik titik pada grafik untuk melihat posisinya di peta & langkah navigasi.</p>
                     <div class="h-36 w-full relative">
                         <canvas id="elevation-chart"></canvas>
                     </div>
                 </div>
 
                 <!-- Turn-by-Turn Navigation Steps -->
-                <div id="steps-container" class="hidden bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                <div id="steps-container" class="hidden bg-white dark:bg-slate-800/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
                     <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                            <i class="fa-solid fa-list-ol text-blue-600"></i> Panduan Langkah Navigasi
+                        <h4 class="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-ol text-blue-600 dark:text-blue-400"></i> Panduan Langkah Navigasi
                         </h4>
-                        <span class="text-[10px] text-slate-400 italic">💡 Klik langkah untuk sorot di peta & elevasi</span>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 italic">💡 Klik langkah untuk sorot di peta</span>
                     </div>
                     <div id="steps-list" class="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar text-xs"></div>
                 </div>
@@ -312,7 +321,7 @@
 
         <!-- Map Container (Right) -->
         <main class="flex-1 h-full relative z-10">
-            <div id="map" class="w-full h-full"></div>
+            <div id="map" class="w-full h-full bg-slate-100 dark:bg-slate-900"></div>
         </main>
 
     </div>
@@ -321,10 +330,12 @@
     <script>
         const state = {
             map: null,
+            tileLayer: null,
+            theme: 'light', // 'light' | 'dark'
             mode: 'car',
             origin: { lat: -6.175392, lng: 106.827153, name: 'Monumen Nasional (Monas), Jakarta Pusat' },
             destination: { lat: -6.227200, lng: 106.797400, name: 'Senayan City Mall, Jakarta Selatan' },
-            waypoints: [], // Array of { lat, lng, name }
+            waypoints: [],
             routes: [],
             selectedRouteId: null,
             polylines: {},
@@ -333,25 +344,69 @@
                 destination: null,
                 waypoints: []
             },
-            inspectionMarker: null, // Marker penunjuk titik interaktif di peta
-            sampledElevationPoints: [], // Cache titik elevasi sampled untuk sinkronisasi { lat, lng, ele, distKm, index }
+            inspectionMarker: null,
+            sampledElevationPoints: [],
             chartInstance: null,
             activeStepIndex: null
         };
 
         document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
             initMap();
             setupEventListeners();
             calculateRoutes();
         });
 
+        function initTheme() {
+            const savedTheme = localStorage.getItem('simplemaps_theme');
+            if (savedTheme) {
+                state.theme = savedTheme;
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                state.theme = 'dark';
+            } else {
+                state.theme = 'light';
+            }
+            applyTheme(state.theme);
+        }
+
+        function applyTheme(theme) {
+            state.theme = theme;
+            localStorage.setItem('simplemaps_theme', theme);
+            const html = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                if (themeIcon) {
+                    themeIcon.className = 'fa-solid fa-sun text-sm text-amber-400';
+                }
+            } else {
+                html.classList.remove('dark');
+                if (themeIcon) {
+                    themeIcon.className = 'fa-solid fa-moon text-sm text-slate-600';
+                }
+            }
+
+            // Ganti layer peta jika map sudah terinisialisasi
+            if (state.map) {
+                updateMapTileLayer();
+            }
+
+            // Render ulang grafik elevasi jika rute aktif ada
+            if (state.routes.length > 0 && state.selectedRouteId) {
+                const currentRoute = state.routes.find(r => r.id === state.selectedRouteId) || state.routes[0];
+                renderElevationChart(currentRoute);
+            }
+        }
+
+        function toggleTheme() {
+            const nextTheme = state.theme === 'dark' ? 'light' : 'dark';
+            applyTheme(nextTheme);
+        }
+
         function initMap() {
             state.map = L.map('map', { zoomControl: true }).setView([-6.195, 106.81], 13);
-
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap contributors',
-                maxZoom: 19
-            }).addTo(state.map);
+            updateMapTileLayer();
 
             state.map.on('click', (e) => {
                 const { lat, lng } = e.latlng;
@@ -365,6 +420,27 @@
                     calculateRoutes();
                 }
             });
+        }
+
+        function updateMapTileLayer() {
+            if (state.tileLayer) {
+                state.map.removeLayer(state.tileLayer);
+            }
+
+            if (state.theme === 'dark') {
+                // CartoDB Dark Matter untuk Night Navigation
+                state.tileLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+                    subdomains: 'abcd',
+                    maxZoom: 19
+                }).addTo(state.map);
+            } else {
+                // OpenStreetMap Standard untuk Light Mode
+                state.tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors',
+                    maxZoom: 19
+                }).addTo(state.map);
+            }
         }
 
         function getApiUrl(endpoint) {
@@ -416,15 +492,15 @@
                 row.className = 'relative flex items-center gap-1.5';
                 row.innerHTML = `
                     <div class="relative flex-1">
-                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-blue-600 font-bold text-xs">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-blue-600 dark:text-blue-400 font-bold text-xs">
                             ${idx + 1}
                         </div>
                         <input type="text" id="input-wp-${idx}" placeholder="Cari titik singgah ${idx + 1}..." 
-                            class="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                             value="${wp.name || ''}">
-                        <div id="wp-suggestions-${idx}" class="hidden absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-36 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                        <div id="wp-suggestions-${idx}" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-36 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
                     </div>
-                    <button type="button" class="btn-remove-wp text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-slate-100" title="Hapus Titik">
+                    <button type="button" class="btn-remove-wp text-slate-400 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Hapus Titik">
                         <i class="fa-solid fa-trash-can text-xs"></i>
                     </button>
                 `;
@@ -498,14 +574,17 @@
         }
 
         function setupEventListeners() {
+            // Theme Toggle
+            document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
+
             document.querySelectorAll('.mode-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.mode-btn').forEach(b => {
-                        b.classList.remove('active', 'bg-white', 'text-blue-600', 'shadow-sm');
-                        b.classList.add('text-slate-600');
+                        b.classList.remove('active', 'bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+                        b.classList.add('text-slate-600', 'dark:text-slate-400');
                     });
-                    btn.classList.add('active', 'bg-white', 'text-blue-600', 'shadow-sm');
-                    btn.classList.remove('text-slate-600');
+                    btn.classList.add('active', 'bg-white', 'dark:bg-slate-700', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+                    btn.classList.remove('text-slate-600', 'dark:text-slate-400');
                     state.mode = btn.dataset.mode;
                     
                     const fuelRateInput = document.getElementById('fuel-rate');
@@ -595,9 +674,9 @@
                         const data = await res.json();
                         if (data.success && data.data.length > 0) {
                             container.innerHTML = data.data.map(item => `
-                                <div class="suggestion-item p-2 hover:bg-blue-50 cursor-pointer border-b border-slate-100 flex items-center gap-2">
+                                <div class="suggestion-item p-2 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer border-b border-slate-100 dark:border-slate-700 flex items-center gap-2">
                                     <i class="fa-solid fa-location-dot text-slate-400 text-xs"></i>
-                                    <span class="truncate text-slate-700">${item.display_name}</span>
+                                    <span class="truncate text-slate-700 dark:text-slate-200">${item.display_name}</span>
                                 </div>
                             `).join('');
                             container.classList.remove('hidden');
@@ -639,7 +718,6 @@
             savingsBanner.classList.add('hidden');
             optBanner.classList.add('hidden');
 
-            // Hapus inspection marker jika ada
             if (state.inspectionMarker) {
                 state.map.removeLayer(state.inspectionMarker);
                 state.inspectionMarker = null;
@@ -679,7 +757,6 @@
                 if (result.success && result.data && result.data.routes) {
                     state.routes = result.data.routes;
                     
-                    // Banner TSP Optimization
                     if (result.data.optimization_info && result.data.optimization_info.distance_saved_percent > 0) {
                         const opt = result.data.optimization_info;
                         document.getElementById('opt-title').textContent = `Optimasi Rute Singgah Hemat ${opt.distance_saved_percent}% Jarak!`;
@@ -689,11 +766,11 @@
 
                     renderRoutes(result.data);
                 } else {
-                    routesList.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg text-xs">${result.message || 'Gagal menghitung rute.'}</div>`;
+                    routesList.innerHTML = `<div class="p-3 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 rounded-lg text-xs">${result.message || 'Gagal menghitung rute.'}</div>`;
                 }
             } catch (err) {
                 loading.classList.add('hidden');
-                routesList.innerHTML = `<div class="p-3 bg-red-50 text-red-700 rounded-lg text-xs"><strong>Gagal Memuat Rute:</strong> ${err.message}</div>`;
+                routesList.innerHTML = `<div class="p-3 bg-red-50 dark:bg-red-950/50 text-red-700 dark:text-red-300 rounded-lg text-xs"><strong>Gagal Memuat Rute:</strong> ${err.message}</div>`;
             }
         }
 
@@ -720,10 +797,13 @@
                 const latLngs = route.coordinates.map(c => [c[0], c[1]]);
                 latLngs.forEach(ll => bounds.extend(ll));
 
+                // Penyesuaian warna neon untuk mode gelap
+                const routeColor = getRouteColor(route.type, idx);
+
                 const polyline = L.polyline(latLngs, {
-                    color: route.color,
+                    color: routeColor,
                     weight: isSelected ? 6 : 4,
-                    opacity: isSelected ? 0.9 : 0.45,
+                    opacity: isSelected ? 0.95 : 0.45,
                     lineJoin: 'round'
                 }).addTo(state.map);
 
@@ -735,7 +815,9 @@
                 let trafficBadgeHtml = '';
                 if (traffic.traffic_level && state.mode !== 'foot') {
                     const isSevere = traffic.traffic_level.includes('Macet');
-                    const badgeTrafficBg = isSevere ? 'bg-red-50 text-red-700 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                    const badgeTrafficBg = isSevere 
+                        ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60' 
+                        : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
                     trafficBadgeHtml = `
                         <div class="mt-2 flex items-center justify-between px-2 py-1 rounded-lg border text-[10px] font-semibold ${badgeTrafficBg}">
                             <span class="flex items-center gap-1.5"><i class="fa-solid fa-traffic-light"></i> ${traffic.traffic_level}</span>
@@ -747,22 +829,24 @@
                 const card = document.createElement('div');
                 card.id = `card-${route.id}`;
                 card.className = `p-3 rounded-xl border transition-all cursor-pointer ${
-                    isSelected ? 'bg-blue-50/50 border-blue-500 shadow-md ring-1 ring-blue-500' : 'bg-white border-slate-200 hover:border-slate-300 shadow-sm'
+                    isSelected ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 shadow-md ring-1 ring-blue-500' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shadow-sm'
                 }`;
 
-                const badgeBg = route.type === 'FastestRoute' ? 'bg-blue-100 text-blue-800' : (route.type === 'FuelEfficientRoute' ? 'bg-emerald-100 text-emerald-800' : 'bg-orange-100 text-orange-800');
+                const badgeBg = route.type === 'FastestRoute' 
+                    ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300' 
+                    : (route.type === 'FuelEfficientRoute' ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300' : 'bg-orange-100 dark:bg-orange-900/60 text-orange-800 dark:text-orange-300');
                 const badgeLabel = route.type === 'FastestRoute' ? 'Tercepat' : (route.type === 'FuelEfficientRoute' ? 'Paling Hemat' : 'Jalan Tikus');
 
                 let fuelSectionHtml = '';
                 if (route.fuel_calculation && state.mode !== 'foot') {
                     fuelSectionHtml = `
-                        <div class="mt-2 pt-2 border-t border-slate-100 grid grid-cols-2 gap-2 text-[11px]">
-                            <div class="flex items-center gap-1.5 text-slate-600">
-                                <i class="fa-solid fa-oil-can text-slate-400"></i>
+                        <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+                                <i class="fa-solid fa-oil-can text-slate-400 dark:text-slate-500"></i>
                                 <span>${route.fuel_calculation.total_liters} Liter</span>
                             </div>
-                            <div class="flex items-center gap-1.5 font-bold text-slate-800 justify-end">
-                                <i class="fa-solid fa-wallet text-emerald-600"></i>
+                            <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 justify-end">
+                                <i class="fa-solid fa-wallet text-emerald-600 dark:text-emerald-400"></i>
                                 <span>${route.fuel_calculation.total_cost_formatted}</span>
                             </div>
                         </div>
@@ -772,24 +856,24 @@
                 card.innerHTML = `
                     <div class="flex items-start justify-between">
                         <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${route.color}"></span>
-                            <h3 class="font-bold text-xs text-slate-900">${route.title}</h3>
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${routeColor}"></span>
+                            <h3 class="font-bold text-xs text-slate-900 dark:text-white">${route.title}</h3>
                         </div>
                         <span class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${badgeBg}">${badgeLabel}</span>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1">${route.description}</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${route.description}</p>
                     
                     <div class="mt-2.5 flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-1 font-bold text-slate-800">
-                            <i class="fa-regular fa-clock text-slate-400"></i>
+                        <div class="flex items-center gap-1 font-bold text-slate-800 dark:text-slate-200">
+                            <i class="fa-regular fa-clock text-slate-400 dark:text-slate-500"></i>
                             <span>${route.duration_formatted}</span>
                         </div>
-                        <div class="flex items-center gap-1 font-semibold text-slate-600">
-                            <i class="fa-solid fa-arrows-left-right text-slate-400"></i>
+                        <div class="flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
+                            <i class="fa-solid fa-arrows-left-right text-slate-400 dark:text-slate-500"></i>
                             <span>${route.distance_formatted}</span>
                         </div>
-                        <div class="flex items-center gap-1 text-[11px] text-slate-500">
-                            <i class="fa-solid fa-mountain text-slate-400"></i>
+                        <div class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                            <i class="fa-solid fa-mountain text-slate-400 dark:text-slate-500"></i>
                             <span>+${route.elevation_profile.total_ascent_meters}m</span>
                         </div>
                     </div>
@@ -811,17 +895,38 @@
             }
         }
 
+        function getRouteColor(type, index) {
+            if (state.theme === 'dark') {
+                return matchRouteDarkColor(type, index);
+            }
+            return matchRouteLightColor(type, index);
+        }
+
+        function matchRouteLightColor(type, index) {
+            if (type === 'FastestRoute') return '#2563eb';
+            if (type === 'FuelEfficientRoute') return '#16a34a';
+            if (type === 'AlleyAlternativeRoute') return '#ea580c';
+            return ['#2563eb', '#16a34a', '#ea580c'][index % 3];
+        }
+
+        function matchRouteDarkColor(type, index) {
+            if (type === 'FastestRoute') return '#38bdf8'; // Sky Blue Neon
+            if (type === 'FuelEfficientRoute') return '#4ade80'; // Neon Green
+            if (type === 'AlleyAlternativeRoute') return '#fb923c'; // Vivid Amber
+            return ['#38bdf8', '#4ade80', '#fb923c'][index % 3];
+        }
+
         function selectRoute(routeId) {
             state.selectedRouteId = routeId;
             const selectedRoute = state.routes.find(r => r.id === routeId);
             if (!selectedRoute) return;
 
             document.querySelectorAll('[id^="card-"]').forEach(c => {
-                c.className = 'p-3 rounded-xl border transition-all cursor-pointer bg-white border-slate-200 hover:border-slate-300 shadow-sm';
+                c.className = 'p-3 rounded-xl border transition-all cursor-pointer bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shadow-sm';
             });
             const activeCard = document.getElementById(`card-${routeId}`);
             if (activeCard) {
-                activeCard.className = 'p-3 rounded-xl border transition-all cursor-pointer bg-blue-50/50 border-blue-500 shadow-md ring-1 ring-blue-500';
+                activeCard.className = 'p-3 rounded-xl border transition-all cursor-pointer bg-blue-50/50 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 shadow-md ring-1 ring-blue-500';
             }
 
             Object.keys(state.polylines).forEach(id => {
@@ -834,7 +939,6 @@
                 }
             });
 
-            // Reset marker inspeksi saat ganti rute
             if (state.inspectionMarker) {
                 state.map.removeLayer(state.inspectionMarker);
                 state.inspectionMarker = null;
@@ -844,9 +948,6 @@
             renderSteps(selectedRoute);
         }
 
-        /**
-         * Menampilkan penunjuk interaktif (Inspection Marker) di peta dengan efek animasi pulsing.
-         */
         function highlightPointOnMap(lat, lng, popupHtml) {
             if (!lat || !lng) return;
 
@@ -858,7 +959,7 @@
                 html: `
                     <div class="relative flex items-center justify-center w-8 h-8">
                         <div class="absolute w-8 h-8 rounded-full bg-amber-400 pulse-marker-ring"></div>
-                        <div class="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center shadow-xl border-2 border-white text-xs font-bold z-10">
+                        <div class="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center shadow-xl border-2 border-white dark:border-slate-900 text-xs font-bold z-10">
                             <i class="fa-solid fa-crosshairs text-[11px]"></i>
                         </div>
                     </div>
@@ -877,9 +978,6 @@
             state.map.panTo([lat, lng], { animate: true, duration: 0.4 });
         }
 
-        /**
-         * Render Grafik Profil Ketinggian & Elevasi dengan Handler Sinkronisasi Klik Titik
-         */
         function renderElevationChart(route) {
             const container = document.getElementById('elevation-chart-container');
             const stat = document.getElementById('elevation-stat');
@@ -892,7 +990,6 @@
             const stepSize = Math.max(1, Math.floor(coords.length / 30));
             const sampled = coords.filter((_, i) => i % stepSize === 0);
 
-            // Simpan titik sampel ke state untuk sinkronisasi klik
             state.sampledElevationPoints = [];
             const labels = [];
             const dataElevations = [];
@@ -911,6 +1008,9 @@
                 dataElevations.push(ele);
             });
 
+            const isDark = state.theme === 'dark';
+            const routeColor = getRouteColor(route.type, 0);
+
             const ctx = document.getElementById('elevation-chart').getContext('2d');
             if (state.chartInstance) state.chartInstance.destroy();
 
@@ -921,14 +1021,14 @@
                     datasets: [{
                         label: 'Ketinggian (mdpl)',
                         data: dataElevations,
-                        borderColor: route.color || '#2563eb',
-                        backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                        borderColor: routeColor,
+                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(37, 99, 235, 0.12)',
                         fill: true,
                         tension: 0.35,
                         borderWidth: 2,
                         pointRadius: 3,
                         pointHoverRadius: 6,
-                        pointBackgroundColor: route.color || '#2563eb'
+                        pointBackgroundColor: routeColor
                     }]
                 },
                 options: {
@@ -947,10 +1047,22 @@
                         }
                     },
                     scales: {
-                        x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 6 } },
-                        y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 9 } } }
+                        x: { 
+                            grid: { display: false }, 
+                            ticks: { 
+                                color: isDark ? '#94a3b8' : '#64748b',
+                                font: { size: 9 }, 
+                                maxTicksLimit: 6 
+                            } 
+                        },
+                        y: { 
+                            grid: { color: isDark ? '#334155' : '#f1f5f9' }, 
+                            ticks: { 
+                                color: isDark ? '#94a3b8' : '#64748b',
+                                font: { size: 9 } 
+                            } 
+                        }
                     },
-                    // SINKRONISASI: Saat titik grafik elevasi diklik pengguna
                     onClick: (event, elements) => {
                         if (!elements || elements.length === 0) return;
                         const elem = elements[0];
@@ -958,27 +1070,22 @@
                         const pointData = state.sampledElevationPoints[pointIndex];
                         if (!pointData) return;
 
-                        // 1. Sorot titik di peta Leaflet
                         highlightPointOnMap(
                             pointData.lat,
                             pointData.lng,
                             `<div class="text-xs">
-                                <strong class="text-blue-600"><i class="fa-solid fa-mountain"></i> Profil Elevasi</strong><br>
+                                <strong class="text-blue-600 dark:text-blue-400"><i class="fa-solid fa-mountain"></i> Profil Elevasi</strong><br>
                                 Ketinggian: <b>${pointData.elevation} mdpl</b><br>
                                 Jarak tempuh: <b>${pointData.distanceKm.toFixed(2)} km</b>
                              </div>`
                         );
 
-                        // 2. Sinkronkan dan sorot langkah navigasi terdekat
                         highlightClosestStep(pointData.lat, pointData.lng, route.steps);
                     }
                 }
             });
         }
 
-        /**
-         * Render Daftar Langkah Navigasi dengan Handler Sinkronisasi Klik
-         */
         function renderSteps(route) {
             const container = document.getElementById('steps-container');
             const list = document.getElementById('steps-list');
@@ -994,9 +1101,8 @@
             steps.forEach((s, idx) => {
                 const item = document.createElement('div');
                 item.id = `step-item-${idx}`;
-                item.className = 'step-item p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 flex items-start gap-2.5 text-xs transition cursor-pointer';
+                item.className = 'step-item p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700 flex items-start gap-2.5 text-xs transition cursor-pointer';
                 
-                // Ikon manuver navigasi
                 let maneuverIcon = 'fa-arrow-up';
                 if (s.maneuver_type && s.maneuver_type.includes('left')) maneuverIcon = 'fa-arrow-left';
                 else if (s.maneuver_type && s.maneuver_type.includes('right')) maneuverIcon = 'fa-arrow-right';
@@ -1005,21 +1111,20 @@
                 else if (s.maneuver_type === 'uturn') maneuverIcon = 'fa-arrows-rotate';
 
                 item.innerHTML = `
-                    <div class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-blue-600 shadow-sm flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">
+                    <div class="w-6 h-6 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-blue-600 dark:text-blue-400 shadow-sm flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">
                         <i class="fa-solid ${maneuverIcon}"></i>
                     </div>
                     <div class="flex-1">
-                        <p class="font-bold text-slate-800 leading-tight">${s.instruction}</p>
-                        <div class="flex items-center gap-2 text-[10px] text-slate-500 mt-1 font-medium">
-                            <span class="bg-slate-200/60 px-1.5 py-0.5 rounded text-slate-700">${s.distance_formatted}</span>
+                        <p class="font-bold text-slate-800 dark:text-slate-100 leading-tight">${s.instruction}</p>
+                        <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                            <span class="bg-slate-200/60 dark:bg-slate-700 px-1.5 py-0.5 rounded text-slate-700 dark:text-slate-300">${s.distance_formatted}</span>
                             <span>&bull;</span>
                             <span>${s.duration_formatted}</span>
-                            ${s.street_name ? `<span>&bull; <span class="italic text-slate-600">${s.street_name}</span></span>` : ''}
+                            ${s.street_name ? `<span>&bull; <span class="italic text-slate-600 dark:text-slate-400">${s.street_name}</span></span>` : ''}
                         </div>
                     </div>
                 `;
 
-                // SINKRONISASI: Saat baris langkah navigasi diklik
                 item.addEventListener('click', () => {
                     selectStepItem(idx, s, route);
                 });
@@ -1028,23 +1133,18 @@
             });
         }
 
-        /**
-         * Memilih dan menyorot langkah navigasi, peta, dan grafik elevasi secara sinkron
-         */
         function selectStepItem(index, step, route) {
             state.activeStepIndex = index;
 
-            // 1. Berikan efek visual aktif pada elemen langkah
             document.querySelectorAll('.step-item').forEach(el => {
-                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 flex items-start gap-2.5 text-xs transition cursor-pointer';
+                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700 flex items-start gap-2.5 text-xs transition cursor-pointer';
             });
             const activeEl = document.getElementById(`step-item-${index}`);
             if (activeEl) {
-                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 border-blue-500 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
+                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border-blue-500 dark:border-blue-400 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
                 activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
 
-            // 2. Tentukan koordinat titik langkah
             let lat = null;
             let lng = null;
 
@@ -1052,7 +1152,6 @@
                 lat = step.coordinates.latitude || step.coordinates[0];
                 lng = step.coordinates.longitude || step.coordinates[1];
             } else {
-                // Fallback interpolasi estimasi posisi dari daftar koordinat rute
                 const coords = route.coordinates || [];
                 if (coords.length > 0) {
                     const ratio = (index + 1) / (route.steps.length + 1);
@@ -1063,25 +1162,20 @@
             }
 
             if (lat && lng) {
-                // 3. Sorot marker di peta
                 highlightPointOnMap(
                     lat,
                     lng,
                     `<div class="text-xs">
-                        <strong class="text-blue-600"><i class="fa-solid fa-location-arrow"></i> Langkah #${index + 1}</strong><br>
+                        <strong class="text-blue-600 dark:text-blue-400"><i class="fa-solid fa-location-arrow"></i> Langkah #${index + 1}</strong><br>
                         <b>${step.instruction}</b><br>
-                        <span class="text-slate-500 text-[11px]">${step.distance_formatted} &bull; ${step.duration_formatted}</span>
+                        <span class="text-slate-500 dark:text-slate-400 text-[11px]">${step.distance_formatted} &bull; ${step.duration_formatted}</span>
                      </div>`
                 );
 
-                // 4. Cari titik sampel elevasi terdekat pada Chart.js dan sorot
                 highlightClosestChartPoint(lat, lng);
             }
         }
 
-        /**
-         * Mencari dan menyorot titik elevasi terdekat pada Chart.js
-         */
         function highlightClosestChartPoint(lat, lng) {
             if (!state.chartInstance || !state.sampledElevationPoints || state.sampledElevationPoints.length === 0) return;
 
@@ -1096,7 +1190,6 @@
                 }
             });
 
-            // Set aktifkan titik pada Chart.js
             state.chartInstance.setActiveElements([
                 { datasetIndex: 0, index: closestIdx }
             ]);
@@ -1106,9 +1199,6 @@
             state.chartInstance.update();
         }
 
-        /**
-         * Mencari dan menyorot langkah navigasi terdekat saat titik elevasi diklik
-         */
         function highlightClosestStep(lat, lng, steps) {
             if (!steps || steps.length === 0) return;
 
@@ -1127,13 +1217,12 @@
                 }
             });
 
-            // Sorot baris langkah terdekat di sidebar
             document.querySelectorAll('.step-item').forEach(el => {
-                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 flex items-start gap-2.5 text-xs transition cursor-pointer';
+                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700 flex items-start gap-2.5 text-xs transition cursor-pointer';
             });
             const activeEl = document.getElementById(`step-item-${closestStepIdx}`);
             if (activeEl) {
-                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 border-blue-500 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
+                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border-blue-500 dark:border-blue-400 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
                 activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
