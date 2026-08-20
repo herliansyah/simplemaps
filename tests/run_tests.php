@@ -18,6 +18,7 @@ $testClasses = [
     \Tests\Unit\FuelCalculationServiceTest::class,
     \Tests\Unit\TrafficServiceTest::class,
     \Tests\Unit\WaypointOptimizerServiceTest::class,
+    \Tests\Unit\RoutePlanTest::class,
     \Tests\Unit\RoutingSimulatorTest::class,
     \Tests\Integration\RouteCalculationIntegrationTest::class,
     \Tests\Integration\MultiWaypointRouteCalculationIntegrationTest::class,
