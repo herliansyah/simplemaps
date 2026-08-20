@@ -170,9 +170,9 @@ class RouteAlternative
             'color' => $this->color,
             'distance_meters' => round($this->distanceMeters, 1),
             'distance_km' => $distanceKm,
-            'distance_formatted' => $this->formatDistance($this->distanceMeters),
+            'distance_formatted' => \App\Utils\Formatter::formatDistance($this->distanceMeters),
             'duration_seconds' => round($this->durationSeconds, 1),
-            'duration_formatted' => $this->formatDuration($this->durationSeconds),
+            'duration_formatted' => \App\Utils\Formatter::formatDuration($this->durationSeconds),
             'alley_percentage' => round($this->alleyPercentage, 1),
             'traffic_info' => $this->trafficInfo,
             'elevation_profile' => $this->elevationProfile->toArray(),
@@ -181,29 +181,5 @@ class RouteAlternative
             'steps' => $stepsArray,
             'coordinates' => $coordsArray
         ];
-    }
-
-    private function formatDistance(float $meters): string
-    {
-        if ($meters >= 1000) {
-            return round($meters / 1000, 2) . ' km';
-        }
-        return round($meters) . ' m';
-    }
-
-    private function formatDuration(float $seconds): string
-    {
-        $sec = (int) round($seconds);
-        if ($sec < 60) {
-            return "{$sec} dtk";
-        }
-        $minutes = (int) floor($sec / 60);
-        $remainingSeconds = $sec % 60;
-        if ($minutes < 60) {
-            return "{$minutes} mnt";
-        }
-        $hours = (int) floor($minutes / 60);
-        $remainingMinutes = $minutes % 60;
-        return "{$hours} jam {$remainingMinutes} mnt";
     }
 }

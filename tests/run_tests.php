@@ -1,16 +1,10 @@
 <?php
 
 /**
- * Test Suite Runner Mandiri SimpleMaps
+ * Runner Test Otomatis Mandiri untuk SimpleMaps
  */
 
 require_once __DIR__ . '/bootstrap.php';
-
-// Pastikan lingkungan adalah testing
-if (getenv('APP_ENV') !== 'testing') {
-    echo "\033[31m[ERROR] Environment bukan 'testing'! Pengujian dibatalkan.\033[0m\n";
-    exit(1);
-}
 
 echo "\n=======================================================\n";
 echo "       SimpleMaps Automated Test Suite Runner\n";
@@ -18,30 +12,36 @@ echo "=======================================================\n\n";
 
 $testClasses = [
     \Tests\Unit\CoordinatesTest::class,
+    \Tests\Unit\FormatterTest::class,
+    \Tests\Unit\RouteCalculationRequestDtoTest::class,
     \Tests\Unit\ElevationServiceTest::class,
     \Tests\Unit\FuelCalculationServiceTest::class,
     \Tests\Unit\TrafficServiceTest::class,
+    \Tests\Unit\WaypointOptimizerServiceTest::class,
     \Tests\Unit\RoutingSimulatorTest::class,
     \Tests\Integration\RouteCalculationIntegrationTest::class,
+    \Tests\Integration\MultiWaypointRouteCalculationIntegrationTest::class,
 ];
 
-$passedCount = 0;
-$failedCount = 0;
+$totalTests = 0;
+$passedTests = 0;
+$failedTests = 0;
 
 foreach ($testClasses as $class) {
-    echo "Menjalankan Test: " . $class . "\n";
+    echo "Menjalankan Test: {$class}\n";
     $instance = new $class();
     $methods = get_class_methods($instance);
 
     foreach ($methods as $method) {
-        if (strpos($method, 'test') === 0) {
+        if (str_starts_with($method, 'test')) {
+            $totalTests++;
             try {
                 $instance->$method();
-                echo "  \033[32m✔ {$method}\033[0m\n";
-                $passedCount++;
+                echo "  ✔ {$method}\n";
+                $passedTests++;
             } catch (\Throwable $e) {
-                echo "  \033[31m✖ {$method}: " . $e->getMessage() . "\033[0m\n";
-                $failedCount++;
+                echo "  ✖ {$method} FAILED: " . $e->getMessage() . " (Line " . $e->getLine() . ")\n";
+                $failedTests++;
             }
         }
     }
@@ -49,12 +49,11 @@ foreach ($testClasses as $class) {
 }
 
 echo "-------------------------------------------------------\n";
-if ($failedCount === 0) {
-    echo "\033[32mSEMUA TEST BERHASIL DILALUI! ({$passedCount} passed, 0 failed)\033[0m\n";
-    echo "=======================================================\n\n";
-    exit(0);
+if ($failedTests === 0) {
+    echo "SEMUA TEST BERHASIL DILALUI! ({$passedTests} passed, 0 failed)\n";
 } else {
-    echo "\033[31mTERDAPAT TEST GAGAL! ({$passedCount} passed, {$failedCount} failed)\033[0m\n";
-    echo "=======================================================\n\n";
-    exit(1);
+    echo "HASIL TEST: {$passedTests} PASSED, {$failedTests} FAILED.\n";
 }
+echo "=======================================================\n\n";
+
+exit($failedTests > 0 ? 1 : 0);

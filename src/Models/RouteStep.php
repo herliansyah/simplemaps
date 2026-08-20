@@ -82,37 +82,13 @@ class RouteStep
         return [
             'instruction' => $this->instruction,
             'distance_meters' => round($this->distanceMeters, 1),
-            'distance_formatted' => $this->formatDistance($this->distanceMeters),
+            'distance_formatted' => \App\Utils\Formatter::formatDistance($this->distanceMeters),
             'duration_seconds' => round($this->durationSeconds, 1),
-            'duration_formatted' => $this->formatDuration($this->durationSeconds),
+            'duration_formatted' => \App\Utils\Formatter::formatDuration($this->durationSeconds),
             'street_name' => $this->streetName,
             'maneuver_type' => $this->maneuverType,
             'maneuver_label' => Maneuver::getLabel($this->maneuverType),
             'coordinates' => $this->coordinates ? $this->coordinates->toArray() : null
         ];
-    }
-
-    private function formatDistance(float $meters): string
-    {
-        if ($meters >= 1000) {
-            return round($meters / 1000, 2) . ' km';
-        }
-        return round($meters) . ' m';
-    }
-
-    private function formatDuration(float $seconds): string
-    {
-        $sec = (int) round($seconds);
-        if ($sec < 60) {
-            return "{$sec} dtk";
-        }
-        $minutes = (int) floor($sec / 60);
-        $remainingSeconds = $sec % 60;
-        if ($minutes < 60) {
-            return "{$minutes} mnt";
-        }
-        $hours = (int) floor($minutes / 60);
-        $remainingMinutes = $minutes % 60;
-        return "{$hours} jam {$remainingMinutes} mnt";
     }
 }

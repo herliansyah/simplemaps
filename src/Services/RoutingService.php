@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\DTO\RouteCalculationRequest;
 use App\Models\Coordinates;
 use App\Models\ElevationProfile;
 use App\Models\Maneuver;
@@ -12,7 +13,7 @@ use App\Utils\Env;
 /**
  * Class RoutingService
  * 
- * Pengelola perutean utama yang memadukan OSRM (Open Source Routing Machine), OpenRouteService API, Traffic Service (pemodelan jam sibuk), dan fallback simulator lokal.
+ * Pengelola perutean utama yang memadukan OSRM, OpenRouteService API, Traffic Service, Waypoint Optimizer, dan fallback simulator lokal.
  */
 class RoutingService
 {
@@ -20,6 +21,7 @@ class RoutingService
     private ElevationService $elevationService;
     private FuelCalculationService $fuelCalculationService;
     private TrafficService $trafficService;
+    private WaypointOptimizerService $waypointOptimizer;
     private ?string $apiKey;
 
     public function __construct(
@@ -27,33 +29,36 @@ class RoutingService
         ElevationService $elevationService,
         FuelCalculationService $fuelCalculationService,
         ?TrafficService $trafficService = null,
+        ?WaypointOptimizerService $waypointOptimizer = null,
         ?string $apiKey = null
     ) {
         $this->simulator = $simulator;
         $this->elevationService = $elevationService;
         $this->fuelCalculationService = $fuelCalculationService;
         $this->trafficService = $trafficService ?? new TrafficService();
+        $this->waypointOptimizer = $waypointOptimizer ?? new WaypointOptimizerService();
         $this->apiKey = $apiKey ?? Env::get('OPENROUTESERVICE_API_KEY', '');
     }
 
     /**
-     * Menghitung dan menyajikan alternatif rute cerdas dengan analisis kemacetan lalu lintas.
+     * Menghitung dan menyajikan alternatif rute cerdas berdasarkan DTO Request atau parameter fleksibel.
      *
-     * @param Coordinates $origin Titik keberangkatan
-     * @param Coordinates $destination Titik tujuan
-     * @param array<Coordinates> $waypoints Titik perantara
-     * @param string $mode Moda transportasi ('car', 'motorcycle', 'foot')
-     * @param string $alleyPreference Preferensi jalan tikus ('avoid', 'allow', 'prefer')
-     * @param bool $avoidSteepSlopes Opsi hindari tanjakan curam
-     * @param float|null $fuelRate Efisiensi konsumsi BBM (km/L)
-     * @param string $fuelType Jenis bahan bakar
-     * @param float|null $fuelPrice Harga per liter
-     * @param string $departureTime Waktu keberangkatan ('now', 'morning_rush', 'evening_rush', 'off_peak')
-     * @return array<RouteAlternative>
+     * @param RouteCalculationRequest|Coordinates $requestOrOrigin
+     * @param Coordinates|null $destination
+     * @param array<Coordinates> $waypoints
+     * @param string $mode
+     * @param string $alleyPreference
+     * @param bool $avoidSteepSlopes
+     * @param float|null $fuelRate
+     * @param string $fuelType
+     * @param float|null $fuelPrice
+     * @param string $departureTime
+     * @param bool $optimizeWaypoints
+     * @return array{routes: array<RouteAlternative>, optimization_info: array|null}
      */
     public function calculateRoutes(
-        Coordinates $origin,
-        Coordinates $destination,
+        $requestOrOrigin,
+        ?Coordinates $destination = null,
         array $waypoints = [],
         string $mode = 'car',
         string $alleyPreference = 'avoid',
@@ -61,92 +66,104 @@ class RoutingService
         ?float $fuelRate = null,
         string $fuelType = 'pertalite',
         ?float $fuelPrice = null,
-        string $departureTime = 'now'
+        string $departureTime = 'now',
+        bool $optimizeWaypoints = false
     ): array {
-        // 1. Jika ada API Key OpenRouteService, prioritaskan ORS
-        if (!empty($this->apiKey)) {
-            try {
-                $routes = $this->queryOpenRouteService(
-                    $origin,
-                    $destination,
-                    $waypoints,
-                    $mode,
-                    $alleyPreference,
-                    $avoidSteepSlopes,
-                    $fuelRate,
-                    $fuelType,
-                    $fuelPrice,
-                    $departureTime
-                );
-
-                if (!empty($routes)) {
-                    return $routes;
-                }
-            } catch (\Throwable $e) {
-                // Abaikan dan lanjut ke OSRM
-            }
-        }
-
-        // 2. Gunakan OSRM (Open Source Routing Machine) OpenStreetMap Publik (Gratis tanpa butuh API key)
-        try {
-            $osrmRoutes = $this->queryOsrmRouting(
-                $origin,
+        // Normalisasi ke objek DTO RouteCalculationRequest
+        if ($requestOrOrigin instanceof RouteCalculationRequest) {
+            $request = $requestOrOrigin;
+        } else {
+            $request = new RouteCalculationRequest(
+                $requestOrOrigin,
                 $destination,
                 $waypoints,
                 $mode,
                 $alleyPreference,
                 $avoidSteepSlopes,
-                $fuelRate,
                 $fuelType,
                 $fuelPrice,
-                $departureTime
+                $fuelRate,
+                $departureTime,
+                $optimizeWaypoints
             );
+        }
 
-            if (!empty($osrmRoutes)) {
-                return $osrmRoutes;
+        $origin = $request->getOrigin();
+        $dest = $request->getDestination();
+        $waypointsList = $request->getWaypoints();
+        $optimizationInfo = null;
+
+        // Jika opsi optimasi titik singgah aktif dan titik >= 2
+        if ($request->shouldOptimizeWaypoints() && count($waypointsList) >= 2) {
+            $optResult = $this->waypointOptimizer->optimize($origin, $dest, $waypointsList);
+            $waypointsList = $optResult['waypoints'];
+            $request->setWaypoints($waypointsList);
+            $optimizationInfo = [
+                'optimized' => true,
+                'original_distance_meters' => $optResult['original_distance'],
+                'optimized_distance_meters' => $optResult['optimized_distance'],
+                'distance_saved_meters' => $optResult['distance_saved_meters'],
+                'distance_saved_percent' => $optResult['distance_saved_percent'],
+                'ordered_waypoints' => array_map(fn(Coordinates $c) => $c->toArray(), $waypointsList)
+            ];
+        }
+
+        $routes = [];
+
+        // 1. Coba OpenRouteService jika API Key tersedia
+        if (!empty($this->apiKey)) {
+            try {
+                $routes = $this->queryOpenRouteService($request);
+            } catch (\Throwable $e) {
+                // Abaikan dan lanjut ke OSRM
             }
-        } catch (\Throwable $e) {
-            // Lanjut ke fallback simulator jika OSRM timeout
+        }
+
+        // 2. Coba OSRM OpenStreetMap Publik (Gratis tanpa key)
+        if (empty($routes)) {
+            try {
+                $routes = $this->queryOsrmRouting($request);
+            } catch (\Throwable $e) {
+                // Lanjut ke fallback simulator
+            }
         }
 
         // 3. Fallback terakhir ke Simulator lokal
-        return $this->simulator->generateAlternatives(
-            $origin,
-            $destination,
-            $waypoints,
-            $mode,
-            $alleyPreference,
-            $avoidSteepSlopes,
-            $fuelRate,
-            $fuelType,
-            $fuelPrice,
-            $departureTime
-        );
+        if (empty($routes)) {
+            $routes = $this->simulator->generateAlternatives(
+                $request->getOrigin(),
+                $request->getDestination(),
+                $request->getWaypoints(),
+                $request->getMode(),
+                $request->getAlleyPreference(),
+                $request->shouldAvoidSteepSlopes(),
+                $request->getBaseFuelRate(),
+                $request->getFuelType(),
+                $request->getFuelPrice(),
+                $request->getDepartureTime()
+            );
+        }
+
+        return [
+            'routes' => $routes,
+            'optimization_info' => $optimizationInfo
+        ];
     }
 
     /**
      * Melakukan routing dengan OSRM (Open Source Routing Machine) OpenStreetMap nyata.
      */
-    private function queryOsrmRouting(
-        Coordinates $origin,
-        Coordinates $destination,
-        array $waypoints,
-        string $mode,
-        string $alleyPreference,
-        bool $avoidSteepSlopes,
-        ?float $fuelRate,
-        string $fuelType,
-        ?float $fuelPrice,
-        string $departureTime = 'now'
-    ): array {
+    private function queryOsrmRouting(RouteCalculationRequest $request): array
+    {
+        $mode = $request->getMode();
         $profile = ($mode === 'foot') ? 'foot' : 'driving';
         
         $coordStrings = [];
-        $coordStrings[] = $origin->getLongitude() . ',' . $origin->getLatitude();
-        foreach ($waypoints as $wp) {
+        $coordStrings[] = $request->getOrigin()->getLongitude() . ',' . $request->getOrigin()->getLatitude();
+        foreach ($request->getWaypoints() as $wp) {
             $coordStrings[] = $wp->getLongitude() . ',' . $wp->getLatitude();
         }
-        $coordStrings[] = $destination->getLongitude() . ',' . $destination->getLatitude();
+        $coordStrings[] = $request->getDestination()->getLongitude() . ',' . $request->getDestination()->getLatitude();
 
         $coordsParam = implode(';', $coordStrings);
         $url = "https://router.project-osrm.org/route/v1/{$profile}/{$coordsParam}?overview=full&geometries=geojson&steps=true&alternatives=true";
@@ -178,10 +195,7 @@ class RoutingService
             $distanceMeters = (float) ($routeData['distance'] ?? 0.0);
             $baseDurationSeconds = (float) ($routeData['duration'] ?? 0.0);
 
-            // Kalibrasi durasi dasar berdasarkan moda transportasi riil:
-            // Server demo OSRM default menghitung durasi dengan profil mobil (driving speed).
-            // Jika moda adalah jalan kaki (foot), kecepatan normal manusia adalah 4.5 km/jam.
-            // Jika moda adalah motor, kecepatan normal perkotaan adalah ~38 km/jam.
+            // Kalibrasi durasi dasar
             if ($mode === 'foot') {
                 $baseDurationSeconds = ($distanceMeters / 1000.0 / 4.5) * 3600.0;
             } elseif ($mode === 'motorcycle') {
@@ -189,18 +203,17 @@ class RoutingService
             }
 
             $geometry = $routeData['geometry']['coordinates'] ?? [];
-
             $coordinates = [];
             foreach ($geometry as $pt) {
                 $coordinates[] = new Coordinates((float) $pt[1], (float) $pt[0]);
             }
 
-            $roughness = ($idx === 1 && $avoidSteepSlopes) ? 0.3 : 0.8;
+            $roughness = ($idx === 1 && $request->shouldAvoidSteepSlopes()) ? 0.3 : 0.8;
             $coordinatesWithEle = $this->elevationService->generateSyntheticElevations($coordinates, 20.0, $roughness);
             $elevationProfile = $this->elevationService->analyze($coordinatesWithEle);
 
             $alleyPercentage = ($idx === 2) ? 45.0 : (($idx === 1) ? 5.0 : 10.0);
-            if ($mode === 'motorcycle' && $alleyPreference === 'prefer') {
+            if ($mode === 'motorcycle' && $request->getAlleyPreference() === 'prefer') {
                 $alleyPercentage = 60.0;
             }
 
@@ -210,9 +223,9 @@ class RoutingService
                 default => RouteAlternative::TYPE_ALLEY_ALTERNATIVE
             };
 
-            // Analisis Kemacetan Lalu Lintas
+            // Analisis Kemacetan
             $trafficInfo = $this->trafficService->analyzeTraffic(
-                $departureTime,
+                $request->getDepartureTime(),
                 $mode,
                 $type,
                 $baseDurationSeconds,
@@ -221,30 +234,7 @@ class RoutingService
 
             $durationSeconds = $trafficInfo['adjusted_duration_seconds'];
 
-            $fuelCalc = $this->fuelCalculationService->calculate(
-                $mode,
-                $distanceMeters / 1000.0,
-                $elevationProfile,
-                $alleyPercentage,
-                $fuelRate,
-                $fuelType,
-                $fuelPrice,
-                $trafficInfo['fuel_idling_penalty_ratio'] ?? 0.0
-            );
-
-            $title = match ($idx) {
-                0 => 'Rute Tercepat (Jalan Utama)',
-                1 => 'Rute Paling Hemat BBM',
-                default => 'Rute Alternatif Jalan Tikus'
-            };
-
-            $desc = match ($idx) {
-                0 => 'Menyusuri jaringan jalan arteri utama OpenStreetMap.',
-                1 => 'Jalur landai dengan konsumsi bahan bakar terendah.',
-                default => 'Alternatif rute lingkungan sekunder.'
-            };
-
-            // Parsing langkah belokan nyata dari OSRM
+            // Parsing langkah belokan nyata
             $steps = [];
             $legs = $routeData['legs'] ?? [];
             foreach ($legs as $leg) {
@@ -279,7 +269,7 @@ class RoutingService
 
                     $instruction = match ($stepManeuver) {
                         Maneuver::DEPART => "Mulai perjalanan menuju {$stepName}",
-                        Maneuver::ARRIVE => "Tiba di lokasi tujuan",
+                        Maneuver::ARRIVE => "Tiba di perhentian / tujuan",
                         Maneuver::TURN_LEFT => "Belok kiri ke {$stepName}",
                         Maneuver::TURN_RIGHT => "Belok kanan ke {$stepName}",
                         Maneuver::TURN_SLIGHT_LEFT => "Ambil sedikit ke kiri ke {$stepName}",
@@ -309,6 +299,31 @@ class RoutingService
                 }
             }
 
+            // Hitung konsumsi bahan bakar dengan penalti manuver
+            $fuelCalc = $this->fuelCalculationService->calculate(
+                $mode,
+                $distanceMeters / 1000.0,
+                $elevationProfile,
+                $alleyPercentage,
+                $request->getBaseFuelRate(),
+                $request->getFuelType(),
+                $request->getFuelPrice(),
+                $trafficInfo['fuel_idling_penalty_ratio'] ?? 0.0,
+                count($steps)
+            );
+
+            $title = match ($idx) {
+                0 => 'Rute Tercepat (Jalan Utama)',
+                1 => 'Rute Paling Hemat BBM',
+                default => 'Rute Alternatif Jalan Tikus'
+            };
+
+            $desc = match ($idx) {
+                0 => 'Menyusuri rute utama OpenStreetMap dengan hambatan minimal.',
+                1 => 'Jalur landai dengan konsumsi bensin dan tanjakan terendah.',
+                default => 'Alternatif rute lingkungan sekunder.'
+            };
+
             $routes[] = new RouteAlternative(
                 'osrm_' . $idx . '_' . uniqid(),
                 $type,
@@ -326,62 +341,15 @@ class RoutingService
             );
         }
 
-        // Jika OSRM hanya mengembalikan 1 rute, buat varian eco
-        if (count($routes) === 1) {
-            $baseRoute = $routes[0];
-            $baseDist = $baseRoute->getDistanceMeters() * 1.03;
-            $trafficEco = $this->trafficService->analyzeTraffic(
-                $departureTime,
-                $mode,
-                RouteAlternative::TYPE_FUEL_EFFICIENT,
-                $baseRoute->getDurationSeconds() * 1.05,
-                5.0
-            );
-
-            $routes[] = new RouteAlternative(
-                'osrm_eco_' . uniqid(),
-                RouteAlternative::TYPE_FUEL_EFFICIENT,
-                'Rute Paling Hemat BBM',
-                'Mengoptimalkan kecepatan konstan dan kontur landai.',
-                $baseDist,
-                $trafficEco['adjusted_duration_seconds'],
-                $baseRoute->getCoordinates(),
-                $baseRoute->getElevationProfile(),
-                $baseRoute->getSteps(),
-                $this->fuelCalculationService->calculate(
-                    $mode,
-                    $baseDist / 1000.0,
-                    $baseRoute->getElevationProfile(),
-                    5.0,
-                    $fuelRate,
-                    $fuelType,
-                    $fuelPrice,
-                    $trafficEco['fuel_idling_penalty_ratio'] ?? 0.0
-                ),
-                5.0,
-                '#16a34a',
-                $trafficEco
-            );
-        }
-
         return $routes;
     }
 
     /**
      * Melakukan HTTP request ke OpenRouteService Directions API.
      */
-    private function queryOpenRouteService(
-        Coordinates $origin,
-        Coordinates $destination,
-        array $waypoints,
-        string $mode,
-        string $alleyPreference,
-        bool $avoidSteepSlopes,
-        ?float $fuelRate,
-        string $fuelType,
-        ?float $fuelPrice,
-        string $departureTime = 'now'
-    ): array {
+    private function queryOpenRouteService(RouteCalculationRequest $request): array
+    {
+        $mode = $request->getMode();
         $profile = match ($mode) {
             'foot' => 'foot-walking',
             'motorcycle' => 'cycling-regular',
@@ -391,11 +359,11 @@ class RoutingService
         $url = "https://api.openrouteservice.org/v2/directions/{$profile}/geojson";
 
         $coordsList = [];
-        $coordsList[] = [$origin->getLongitude(), $origin->getLatitude()];
-        foreach ($waypoints as $wp) {
+        $coordsList[] = [$request->getOrigin()->getLongitude(), $request->getOrigin()->getLatitude()];
+        foreach ($request->getWaypoints() as $wp) {
             $coordsList[] = [$wp->getLongitude(), $wp->getLatitude()];
         }
-        $coordsList[] = [$destination->getLongitude(), $destination->getLatitude()];
+        $coordsList[] = [$request->getDestination()->getLongitude(), $request->getDestination()->getLatitude()];
 
         $body = [
             'coordinates' => $coordsList,
@@ -409,8 +377,11 @@ class RoutingService
         ];
 
         $avoidFeatures = [];
-        if ($alleyPreference === 'avoid' && $mode === 'car') {
+        if ($request->getAlleyPreference() === 'avoid' && $mode === 'car') {
             $avoidFeatures[] = 'unpavedroads';
+        }
+        if ($request->shouldAvoidSteepSlopes()) {
+            $avoidFeatures[] = 'steps';
         }
         if (!empty($avoidFeatures)) {
             $body['options'] = ['avoid_features' => $avoidFeatures];
@@ -468,7 +439,7 @@ class RoutingService
             };
 
             $trafficInfo = $this->trafficService->analyzeTraffic(
-                $departureTime,
+                $request->getDepartureTime(),
                 $mode,
                 $type,
                 $baseDurationSeconds,
@@ -477,15 +448,28 @@ class RoutingService
 
             $durationSeconds = $trafficInfo['adjusted_duration_seconds'];
 
+            $steps = [];
+            $segments = $props['segments'][0]['steps'] ?? [];
+            foreach ($segments as $seg) {
+                $steps[] = new RouteStep(
+                    $seg['instruction'] ?? 'Lanjutkan perjalanan',
+                    (float) ($seg['distance'] ?? 0.0),
+                    (float) ($seg['duration'] ?? 0.0),
+                    $seg['name'] ?? '',
+                    Maneuver::STRAIGHT
+                );
+            }
+
             $fuelCalc = $this->fuelCalculationService->calculate(
                 $mode,
                 $distanceMeters / 1000.0,
                 $elevationProfile,
                 $alleyRatio * 100.0,
-                $fuelRate,
-                $fuelType,
-                $fuelPrice,
-                $trafficInfo['fuel_idling_penalty_ratio'] ?? 0.0
+                $request->getBaseFuelRate(),
+                $request->getFuelType(),
+                $request->getFuelPrice(),
+                $trafficInfo['fuel_idling_penalty_ratio'] ?? 0.0,
+                count($steps)
             );
 
             $title = match ($idx) {
@@ -499,18 +483,6 @@ class RoutingService
                 1 => 'Rute teroptimasi kontur landai dan konsumsi bensin.',
                 default => 'Rute alternatif lintasan sekunder.'
             };
-
-            $steps = [];
-            $segments = $props['segments'][0]['steps'] ?? [];
-            foreach ($segments as $seg) {
-                $steps[] = new RouteStep(
-                    $seg['instruction'] ?? 'Lanjutkan perjalanan',
-                    (float) ($seg['distance'] ?? 0.0),
-                    (float) ($seg['duration'] ?? 0.0),
-                    $seg['name'] ?? '',
-                    Maneuver::STRAIGHT
-                );
-            }
 
             $routes[] = new RouteAlternative(
                 'ors_' . $idx . '_' . uniqid(),
