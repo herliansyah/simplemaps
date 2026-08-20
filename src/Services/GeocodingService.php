@@ -64,6 +64,53 @@ class GeocodingService
     }
 
     /**
+     * Mengambil nama alamat/tempat dari koordinat GPS (Reverse Geocoding).
+     *
+     * @param float $lat
+     * @param float $lon
+     * @return array<string, mixed>
+     */
+    public function reverse(float $lat, float $lon): array
+    {
+        $url = 'https://nominatim.openstreetmap.org/reverse?' . http_build_query([
+            'lat' => $lat,
+            'lon' => $lon,
+            'format' => 'jsonv2',
+            'addressdetails' => 1
+        ]);
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_USERAGENT => 'SimpleMaps-App/1.0 (Navigation Routing Engine)',
+            CURLOPT_TIMEOUT => 4
+        ]);
+
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($httpCode === 200 && $response) {
+            $data = json_decode($response, true);
+            if (!empty($data['display_name'])) {
+                return [
+                    'display_name' => $data['display_name'],
+                    'name' => $data['name'] ?? $data['display_name'],
+                    'latitude' => (float) ($data['lat'] ?? $lat),
+                    'longitude' => (float) ($data['lon'] ?? $lon)
+                ];
+            }
+        }
+
+        return [
+            'display_name' => sprintf("Lokasi GPS (%.5f, %.5f)", $lat, $lon),
+            'name' => sprintf("Lokasi GPS (%.5f, %.5f)", $lat, $lon),
+            'latitude' => $lat,
+            'longitude' => $lon
+        ];
+    }
+
+    /**
      * Menyediakan saran lokasi populer Indonesia secara instan saat offline.
      */
     private function getLocalFallbackLocations(string $query): array

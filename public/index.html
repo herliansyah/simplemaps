@@ -788,15 +788,58 @@
             });
 
             document.getElementById('btn-gps').addEventListener('click', () => {
-                if ('geolocation' in navigator) {
-                    navigator.geolocation.getCurrentPosition(
-                        (pos) => {
-                            setOrigin(pos.coords.latitude, pos.coords.longitude, 'Lokasi GPS Saya');
-                            calculateRoutes();
-                        },
-                        () => alert('Gagal mengakses GPS.')
-                    );
+                if (!('geolocation' in navigator)) {
+                    alert('Peramban Anda tidak mendukung fitur Geolocation GPS.');
+                    return;
                 }
+
+                const btnGps = document.getElementById('btn-gps');
+                const originalIcon = btnGps.innerHTML;
+                btnGps.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-blue-600"></i>';
+
+                const geoOptions = {
+                    enableHighAccuracy: true, // Wajib TRUE agar menggunakan sensor GPS / Wi-Fi Triangulation akurat, bukan perkiraan IP ISP
+                    timeout: 12000,
+                    maximumAge: 0
+                };
+
+                navigator.geolocation.getCurrentPosition(
+                    async (pos) => {
+                        btnGps.innerHTML = originalIcon;
+                        const lat = pos.coords.latitude;
+                        const lng = pos.coords.longitude;
+
+                        // Ambil nama alamat / jalan aktual via Reverse Geocoding
+                        let locationName = `Lokasi GPS Saya (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+                        try {
+                            const revUrl = getApiUrl(`api/geocoding/reverse?lat=${lat}&lng=${lng}`);
+                            const res = await fetch(revUrl);
+                            const resData = await res.json();
+                            if (resData.success && resData.data && resData.data.display_name) {
+                                locationName = resData.data.display_name;
+                            }
+                        } catch (e) {
+                            // Gunakan format koordinat jika request gagal
+                        }
+
+                        setOrigin(lat, lng, locationName);
+                        state.map.setView([lat, lng], 16, { animate: true });
+                        calculateRoutes();
+                    },
+                    (err) => {
+                        btnGps.innerHTML = originalIcon;
+                        let msg = 'Gagal mengakses lokasi GPS perangkat.';
+                        if (err.code === err.PERMISSION_DENIED) {
+                            msg = 'Izin akses lokasi ditolak. Silakan berikan izin akses lokasi pada peramban/sistem Anda.';
+                        } else if (err.code === err.POSITION_UNAVAILABLE) {
+                            msg = 'Sinyal lokasi tidak dapat ditemukan. Pastikan Wi-Fi atau GPS perangkat Anda aktif.';
+                        } else if (err.code === err.TIMEOUT) {
+                            msg = 'Waktu pencarian sinyal lokasi habis. Silakan coba klik tombol kembali.';
+                        }
+                        alert(msg);
+                    },
+                    geoOptions
+                );
             });
 
             setupAutocomplete('input-origin', 'origin-suggestions', (loc) => {

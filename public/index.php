@@ -72,8 +72,9 @@ $router->get('/api/health', function () use ($config) {
     ], 'Layanan SimpleMaps beroperasi normal');
 });
 
-// Endpoint Geocoding Autocomplete
+// Endpoint Geocoding Autocomplete & Reverse Geocoding
 $router->get('/api/geocoding/search', [GeocodingController::class, 'search']);
+$router->get('/api/geocoding/reverse', [GeocodingController::class, 'reverse']);
 
 // Endpoint Kalkulasi Rute & Estimasi BBM
 $router->post('/api/routes/calculate', [RouteCalculationController::class, 'calculate']);
