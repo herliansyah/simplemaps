@@ -70,7 +70,7 @@
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden font-sans antialiased transition-colors duration-300">
 
     <!-- Top Navigation Bar -->
-    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between shadow-sm z-30 flex-shrink-0 transition-colors">
+    <header id="app-header" class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between shadow-sm z-30 flex-shrink-0 transition-colors">
         <div class="flex items-center space-x-3">
             <div class="w-9 h-9 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-500/30">
                 <i class="fa-solid fa-route text-lg"></i>
@@ -112,7 +112,7 @@
     <div class="flex-1 flex overflow-hidden relative">
 
         <!-- Sidebar / Control Panel (Left) -->
-        <aside class="w-full md:w-[460px] lg:w-[490px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-20 shadow-xl md:shadow-none flex-shrink-0 transition-colors">
+        <aside id="app-sidebar" class="w-full md:w-[460px] lg:w-[490px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-20 shadow-xl md:shadow-none flex-shrink-0 transition-colors">
             
             <!-- Mode Selector Tabs -->
             <div class="p-3 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
@@ -316,13 +316,49 @@
                 </div>
 
                 <!-- Turn-by-Turn Navigation Steps -->
-                <div id="steps-container" class="hidden bg-white dark:bg-slate-800/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+                <div id="steps-container" class="hidden bg-white dark:bg-slate-800/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
                     <div class="flex items-center justify-between">
                         <h4 class="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
                             <i class="fa-solid fa-list-ol text-blue-600 dark:text-blue-400"></i> Panduan Langkah Navigasi
                         </h4>
-                        <span class="text-[10px] text-slate-400 dark:text-slate-500 italic">💡 Klik langkah untuk sorot di peta</span>
+                        <span class="text-[10px] text-slate-400 dark:text-slate-500 italic">💡 Klik untuk sorot</span>
                     </div>
+
+                    <!-- Tombol Peluncur Simulasi HUD -->
+                    <button type="button" id="btn-start-hud" class="w-full py-2 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg font-bold text-xs shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                        <i class="fa-solid fa-play text-xs"></i>
+                        <span>Mulai Simulasi Navigasi HUD Real-Time</span>
+                    </button>
+
+                    <!-- Sidebar Persistent Mini-Controller (Selalu Terlihat saat Simulasi Aktif) -->
+                    <div id="sidebar-sim-controls" class="hidden p-2.5 bg-slate-900 text-white rounded-xl border border-slate-700 shadow-md space-y-2">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-bold text-emerald-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Simulasi Navigasi
+                            </span>
+                            <span id="sidebar-sim-time" class="text-slate-300 font-semibold">00:00</span>
+                        </div>
+                        <input type="range" id="sidebar-progress-bar" min="0" max="100" value="0" step="0.1"
+                            class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:accent-blue-400">
+                        <div class="flex items-center justify-between gap-1 pt-1">
+                            <div class="flex items-center gap-1">
+                                <button type="button" id="sidebar-btn-play" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm" title="Play Simulasi">
+                                    <i class="fa-solid fa-play text-[10px]"></i> Play
+                                </button>
+                                <button type="button" id="sidebar-btn-pause" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm" title="Pause Simulasi">
+                                    <i class="fa-solid fa-pause text-[10px]"></i> Pause
+                                </button>
+                                <button type="button" id="sidebar-btn-stop" class="px-2.5 py-1 bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1" title="Stop & Reset">
+                                    <i class="fa-solid fa-stop text-[10px]"></i> Stop
+                                </button>
+                            </div>
+                            <button type="button" id="sidebar-btn-cockpit" class="px-2 py-1 bg-indigo-600/80 hover:bg-indigo-600 text-white rounded-lg text-[10px] font-bold transition" title="Buka / Tutup Layar Cockpit">
+                                <i class="fa-solid fa-expand text-[9px]"></i> HUD
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="steps-list" class="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar text-xs"></div>
                 </div>
 
@@ -332,6 +368,91 @@
         <!-- Map Container (Right) -->
         <main class="flex-1 h-full relative z-10">
             <div id="map" class="w-full h-full bg-slate-100 dark:bg-slate-900"></div>
+
+            <!-- Fullscreen / Floating Turn-by-Turn HUD Navigation Cockpit Overlay -->
+            <div id="navigation-hud-modal" class="hidden fixed inset-0 z-[9999] pointer-events-none flex flex-col justify-between p-3 md:p-6 bg-slate-950/20 backdrop-blur-[2px] transition-all">
+                
+                <!-- Top Turn-by-Turn Banner (Cockpit Glass) -->
+                <div class="pointer-events-auto max-w-xl mx-auto w-full bg-slate-900/95 dark:bg-slate-950/95 text-white p-3.5 md:p-4 rounded-2xl border border-slate-700/80 shadow-2xl backdrop-blur-md flex items-center gap-3 md:gap-4 transition-all">
+                    <div id="hud-turn-icon-container" class="w-12 h-12 md:w-14 md:h-14 bg-blue-600/30 border border-blue-500/50 rounded-2xl flex items-center justify-center text-blue-400 text-xl md:text-2xl flex-shrink-0 shadow-inner">
+                        <i id="hud-turn-icon" class="fa-solid fa-arrow-up"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span id="hud-turn-distance" class="text-lg md:text-2xl font-black text-white tracking-tight">150 m</span>
+                            <span class="text-[10px] md:text-[11px] text-blue-400 font-semibold uppercase tracking-wider bg-blue-950/80 px-2 py-0.5 rounded-md border border-blue-800/60">Langkah Berikutnya</span>
+                        </div>
+                        <h3 id="hud-turn-street" class="font-bold text-xs md:text-base text-slate-100 truncate mt-0.5">Jl. MH Thamrin</h3>
+                        <p id="hud-turn-instruction" class="text-[11px] md:text-xs text-slate-400 truncate">Lurus terus di Jl. MH Thamrin</p>
+                    </div>
+                    <div class="text-right border-l border-slate-700/80 pl-3 md:pl-4 flex-shrink-0">
+                        <div class="text-[9px] md:text-[10px] text-slate-400 font-medium">Sisa Jarak & Waktu</div>
+                        <div id="hud-remaining-dist" class="font-bold text-xs md:text-sm text-emerald-400">12.4 km</div>
+                        <div id="hud-remaining-time" class="font-bold text-xs md:text-sm text-slate-200">18 mnt</div>
+                    </div>
+                </div>
+
+                <!-- Floating Live Telemetry Gauges (Speedometer & Altimeter) -->
+                <div class="pointer-events-auto flex justify-between items-end max-w-4xl mx-auto w-full my-auto">
+                    <div class="bg-slate-900/90 dark:bg-slate-950/90 text-white px-3.5 py-2 rounded-xl border border-slate-700/80 shadow-xl backdrop-blur-md flex items-center gap-3">
+                        <div class="text-center">
+                            <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Kecepatan</div>
+                            <div id="hud-speedometer" class="text-lg md:text-xl font-black text-blue-400">45 <span class="text-[10px] font-normal text-slate-400">km/j</span></div>
+                        </div>
+                        <div class="h-6 w-[1px] bg-slate-700"></div>
+                        <div class="text-center">
+                            <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Ketinggian</div>
+                            <div id="hud-altimeter" class="text-lg md:text-xl font-black text-amber-400">18 <span class="text-[10px] font-normal text-slate-400">mdpl</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Controller Bar (Selalu Terlihat & Menempel di Bawah) -->
+                <div class="pointer-events-auto max-w-2xl mx-auto w-full bg-slate-900/95 dark:bg-slate-950/95 text-white p-3 md:p-3.5 rounded-2xl border border-slate-700/80 shadow-2xl backdrop-blur-md space-y-2.5 mb-1">
+                    <!-- Interactive Scrubber Timeline -->
+                    <div class="flex items-center gap-2.5 text-xs text-slate-400">
+                        <span id="hud-curr-progress-time">00:00</span>
+                        <input type="range" id="hud-progress-bar" min="0" max="100" value="0" step="0.1" 
+                            class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:accent-blue-400 transition">
+                        <span id="hud-total-progress-time">00:00</span>
+                    </div>
+
+                    <!-- Controller Buttons -->
+                    <div class="flex items-center justify-between gap-2">
+                        <!-- Speed Multipliers -->
+                        <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700 text-xs font-bold">
+                            <button type="button" data-speed="1" class="hud-speed-btn px-2 py-1 rounded-lg bg-blue-600 text-white">1x</button>
+                            <button type="button" data-speed="2" class="hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">2x</button>
+                            <button type="button" data-speed="5" class="hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">5x</button>
+                            <button type="button" data-speed="10" class="hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">10x</button>
+                        </div>
+
+                        <!-- Main Playback Controls -->
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" id="hud-btn-prev" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition" title="Langkah Sebelumnya">
+                                <i class="fa-solid fa-backward-step text-xs"></i>
+                            </button>
+                            <button type="button" id="hud-btn-play" class="w-10 h-10 bg-blue-600 hover:bg-blue-500 text-white rounded-xl flex items-center justify-center text-sm shadow-lg shadow-blue-500/40 transition active:scale-95" title="Putar Simulasi (Play)">
+                                <i class="fa-solid fa-play"></i>
+                            </button>
+                            <button type="button" id="hud-btn-pause" class="w-10 h-10 bg-amber-600 hover:bg-amber-500 text-white rounded-xl flex items-center justify-center text-sm shadow-lg shadow-amber-500/40 transition active:scale-95" title="Jeda Simulasi (Pause)">
+                                <i class="fa-solid fa-pause"></i>
+                            </button>
+                            <button type="button" id="hud-btn-stop" class="w-10 h-10 bg-slate-800 hover:bg-red-600/90 text-slate-200 hover:text-white rounded-xl flex items-center justify-center text-sm transition active:scale-95" title="Hentikan & Reset ke Awal (Stop)">
+                                <i class="fa-solid fa-stop"></i>
+                            </button>
+                            <button type="button" id="hud-btn-next" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition" title="Langkah Berikutnya">
+                                <i class="fa-solid fa-forward-step text-xs"></i>
+                            </button>
+                        </div>
+
+                        <!-- Exit HUD Button -->
+                        <button type="button" id="hud-btn-close" class="py-1.5 px-3 bg-red-600/80 hover:bg-red-600 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-xmark"></i> Tutup HUD
+                        </button>
+                    </div>
+                </div>
+            </div>
         </main>
 
     </div>
@@ -1363,6 +1484,414 @@
                 alert('Gagal mengunduh berkas rute: ' + e.message);
             }
         }
+
+        // ========================================================
+        // Real-Time GPS Turn-by-Turn HUD Simulation Cockpit Module
+        // ========================================================
+        const hudState = {
+            isActive: false,
+            isPlaying: false,
+            speedMultiplier: 1,
+            route: null,
+            coords: [],
+            steps: [],
+            currCoordIndex: 0,
+            marker: null,
+            animTimer: null,
+            totalDurationSec: 0
+        };
+
+        function calculateBearing(lat1, lon1, lat2, lon2) {
+            const toRad = deg => (deg * Math.PI) / 180;
+            const toDeg = rad => (rad * 180) / Math.PI;
+            const phi1 = toRad(lat1);
+            const phi2 = toRad(lat2);
+            const deltaLambda = toRad(lon2 - lon1);
+
+            const y = Math.sin(deltaLambda) * Math.cos(phi2);
+            const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
+            const theta = Math.atan2(y, x);
+            return (toDeg(theta) + 360) % 360;
+        }
+
+        function getManeuverIcon(type) {
+            switch (type) {
+                case 'turn-right': return 'fa-solid fa-arrow-turn-right';
+                case 'turn-left': return 'fa-solid fa-arrow-turn-down fa-rotate-90';
+                case 'slight-right': return 'fa-solid fa-arrow-right';
+                case 'slight-left': return 'fa-solid fa-arrow-left';
+                case 'u-turn': return 'fa-solid fa-arrows-rotate';
+                case 'roundabout': return 'fa-solid fa-rotate-right';
+                case 'arrive': return 'fa-solid fa-flag-checkered';
+                case 'depart': return 'fa-solid fa-location-dot';
+                default: return 'fa-solid fa-arrow-up';
+            }
+        }
+
+        function formatSeconds(sec) {
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function openHudSimulation() {
+            if (!state.routes || state.routes.length === 0) {
+                alert('Silakan hitung rute perjalanan terlebih dahulu.');
+                return;
+            }
+            const route = state.routes.find(r => r.id === state.selectedRouteId) || state.routes[0];
+            if (!route || !route.coordinates || route.coordinates.length < 2) {
+                alert('Rute tidak memiliki titik koordinat yang valid untuk simulasi.');
+                return;
+            }
+
+            hudState.isActive = true;
+            hudState.isPlaying = true;
+            hudState.route = route;
+            hudState.coords = route.coordinates;
+            hudState.steps = route.steps || [];
+            hudState.currCoordIndex = 0;
+            hudState.totalDurationSec = route.duration_seconds || 600;
+
+            // Sembunyikan Header dan Sidebar untuk pengalaman Full Screen Driving Cockpit
+            const header = document.getElementById('app-header');
+            const sidebar = document.getElementById('app-sidebar');
+            if (header) header.classList.add('hidden');
+            if (sidebar) sidebar.classList.add('hidden');
+
+            const modal = document.getElementById('navigation-hud-modal');
+            modal.classList.remove('hidden');
+
+            const sidebarControls = document.getElementById('sidebar-sim-controls');
+            if (sidebarControls) sidebarControls.classList.remove('hidden');
+
+            document.getElementById('hud-total-progress-time').innerText = formatSeconds(hudState.totalDurationSec);
+            document.getElementById('hud-curr-progress-time').innerText = '00:00';
+            document.getElementById('hud-progress-bar').value = 0;
+
+            updatePlayPauseButton(true);
+
+            // Trigger Leaflet agar merender peta ke ukuran 100vw x 100vh penuh
+            setTimeout(() => {
+                if (state.map) state.map.invalidateSize();
+            }, 60);
+
+            // Buat Vehicle Marker dengan Leaflet DivIcon
+            if (hudState.marker) {
+                state.map.removeLayer(hudState.marker);
+            }
+
+            const startPt = hudState.coords[0];
+            const startLat = startPt[0];
+            const startLng = startPt[1];
+
+            const vehicleIcon = L.divIcon({
+                className: 'hud-vehicle-marker-wrapper',
+                html: `
+                    <div class="relative flex items-center justify-center">
+                        <div class="absolute w-12 h-12 bg-blue-500/25 rounded-full pulse-marker-ring"></div>
+                        <div id="hud-vehicle-arrow" class="w-9 h-9 bg-gradient-to-tr from-blue-600 to-cyan-500 text-white rounded-full flex items-center justify-center shadow-lg border-2 border-white text-base transition-transform duration-100">
+                            <i class="fa-solid fa-location-arrow"></i>
+                        </div>
+                    </div>
+                `,
+                iconSize: [36, 36],
+                iconAnchor: [18, 18]
+            });
+
+            hudState.marker = L.marker([startLat, startLng], { icon: vehicleIcon, zIndexOffset: 1000 }).addTo(state.map);
+            state.map.setView([startLat, startLng], 17, { animate: true });
+
+            renderHudFrame();
+            startHudTick();
+        }
+
+        function closeHudSimulation() {
+            hudState.isActive = false;
+            hudState.isPlaying = false;
+            if (hudState.animTimer) {
+                clearInterval(hudState.animTimer);
+                hudState.animTimer = null;
+            }
+            if (hudState.marker) {
+                state.map.removeLayer(hudState.marker);
+                hudState.marker = null;
+            }
+
+            // Tampilkan kembali Header dan Sidebar
+            const header = document.getElementById('app-header');
+            const sidebar = document.getElementById('app-sidebar');
+            if (header) header.classList.remove('hidden');
+            if (sidebar) sidebar.classList.remove('hidden');
+
+            const modal = document.getElementById('navigation-hud-modal');
+            modal.classList.add('hidden');
+
+            const sidebarControls = document.getElementById('sidebar-sim-controls');
+            if (sidebarControls) sidebarControls.classList.add('hidden');
+
+            setTimeout(() => {
+                if (state.map) state.map.invalidateSize();
+            }, 60);
+        }
+
+        function toggleHudPlay() {
+            hudState.isPlaying = !hudState.isPlaying;
+            updatePlayPauseButton(hudState.isPlaying);
+        }
+
+        function updatePlayPauseButton(isPlaying) {
+            const btnPlay = document.getElementById('hud-btn-play');
+            const btnPause = document.getElementById('hud-btn-pause');
+            const sidePlay = document.getElementById('sidebar-btn-play');
+            const sidePause = document.getElementById('sidebar-btn-pause');
+
+            if (btnPlay && btnPause) {
+                if (isPlaying) {
+                    btnPlay.className = 'w-10 h-10 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl flex items-center justify-center text-sm transition';
+                    btnPause.className = 'w-10 h-10 bg-amber-600 hover:bg-amber-500 text-white rounded-xl flex items-center justify-center text-sm shadow-lg shadow-amber-500/40 ring-2 ring-amber-400 transition active:scale-95';
+                } else {
+                    btnPlay.className = 'w-10 h-10 bg-blue-600 hover:bg-blue-500 text-white rounded-xl flex items-center justify-center text-sm shadow-lg shadow-blue-500/40 ring-2 ring-blue-400 transition active:scale-95';
+                    btnPause.className = 'w-10 h-10 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-xl flex items-center justify-center text-sm transition';
+                }
+            }
+
+            if (sidePlay && sidePause) {
+                if (isPlaying) {
+                    sidePlay.className = 'px-2.5 py-1 bg-slate-800 text-slate-400 rounded-lg text-xs font-bold transition flex items-center gap-1';
+                    sidePause.className = 'px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm ring-1 ring-amber-400';
+                } else {
+                    sidePlay.className = 'px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm ring-1 ring-blue-400';
+                    sidePause.className = 'px-2.5 py-1 bg-slate-800 text-slate-400 rounded-lg text-xs font-bold transition flex items-center gap-1';
+                }
+            }
+        }
+
+        function startHudTick() {
+            if (hudState.animTimer) clearInterval(hudState.animTimer);
+
+            hudState.animTimer = setInterval(() => {
+                if (!hudState.isActive || !hudState.isPlaying) return;
+
+                const stepForward = Math.max(1, Math.round(hudState.speedMultiplier));
+                hudState.currCoordIndex += stepForward;
+
+                if (hudState.currCoordIndex >= hudState.coords.length - 1) {
+                    hudState.currCoordIndex = hudState.coords.length - 1;
+                    hudState.isPlaying = false;
+                    updatePlayPauseButton(false);
+                }
+
+                renderHudFrame();
+            }, 250);
+        }
+
+        function renderHudFrame() {
+            const idx = hudState.currCoordIndex;
+            const total = hudState.coords.length;
+            const pt = hudState.coords[idx];
+            if (!pt) return;
+
+            const lat = pt[0];
+            const lng = pt[1];
+            const ele = pt[2] || 15;
+
+            // Hitung Bearing ke titik berikutnya
+            let bearing = 0;
+            if (idx < total - 1) {
+                const nextPt = hudState.coords[idx + 1];
+                bearing = calculateBearing(lat, lng, nextPt[0], nextPt[1]);
+            }
+
+            // Pindahkan Marker dan putar panah arah
+            if (hudState.marker) {
+                hudState.marker.setLatLng([lat, lng]);
+                const arrowEl = document.getElementById('hud-vehicle-arrow');
+                if (arrowEl) {
+                    arrowEl.style.transform = `rotate(${bearing}deg)`;
+                }
+            }
+
+            // Pan Map mengikuti kendaraan
+            state.map.panTo([lat, lng], { animate: true, duration: 0.2 });
+
+            // Hitung Progress Metrik
+            const progressRatio = idx / (total - 1);
+            const remainingRatio = 1 - progressRatio;
+            const remainingDistM = (hudState.route.distance_meters || 1000) * remainingRatio;
+            const remainingSec = hudState.totalDurationSec * remainingRatio;
+            const currElapsedSec = hudState.totalDurationSec * progressRatio;
+
+            // Update Timeline Cockpit
+            document.getElementById('hud-progress-bar').value = (progressRatio * 100).toFixed(1);
+            document.getElementById('hud-curr-progress-time').innerText = formatSeconds(currElapsedSec);
+            document.getElementById('hud-remaining-dist').innerText = (remainingDistM / 1000).toFixed(1) + ' km';
+            document.getElementById('hud-remaining-time').innerText = Math.ceil(remainingSec / 60) + ' mnt';
+
+            // Update Timeline Sidebar
+            const sideProgress = document.getElementById('sidebar-progress-bar');
+            if (sideProgress) sideProgress.value = (progressRatio * 100).toFixed(1);
+            const sideTime = document.getElementById('sidebar-sim-time');
+            if (sideTime) sideTime.innerText = `${formatSeconds(currElapsedSec)} / ${formatSeconds(hudState.totalDurationSec)}`;
+
+            // Speedometer dinamis (35 - 80 km/j)
+            const speed = Math.round(38 + (Math.sin(idx / 3) * 16) + (Math.random() * 4));
+            document.getElementById('hud-speedometer').innerHTML = `${speed} <span class="text-[10px] font-normal text-slate-400">km/j</span>`;
+            document.getElementById('hud-altimeter').innerHTML = `${Math.round(ele)} <span class="text-[10px] font-normal text-slate-400">mdpl</span>`;
+
+            // Cari langkah belokan terdekat di depan
+            findAndDisplayNextStep(lat, lng);
+
+            // Sinkronkan secara real-time dengan Panduan Langkah Navigasi & Grafik Elevasi
+            highlightClosestStep(lat, lng, hudState.steps);
+            highlightClosestChartPoint(lat, lng);
+        }
+
+        function findAndDisplayNextStep(currLat, currLng) {
+            const steps = hudState.steps;
+            if (!steps || steps.length === 0) return;
+
+            let closestIdx = 0;
+            let minDist = Infinity;
+
+            steps.forEach((st, i) => {
+                if (st.coordinates) {
+                    const sLat = st.coordinates.latitude || st.coordinates[0];
+                    const sLng = st.coordinates.longitude || st.coordinates[1];
+                    const d = Math.hypot(sLat - currLat, sLng - currLng);
+                    if (d < minDist) {
+                        minDist = d;
+                        closestIdx = i;
+                    }
+                }
+            });
+
+            const targetStepIdx = Math.min(steps.length - 1, closestIdx + (minDist < 0.001 ? 1 : 0));
+            const activeStep = steps[targetStepIdx] || steps[0];
+
+            document.getElementById('hud-turn-icon').className = getManeuverIcon(activeStep.maneuver_type || activeStep.maneuver);
+            document.getElementById('hud-turn-distance').innerText = activeStep.distance_formatted || '150 m';
+            document.getElementById('hud-turn-street').innerText = activeStep.street_name || 'Jalan Utama';
+            document.getElementById('hud-turn-instruction').innerText = activeStep.instruction || 'Lanjut lurus';
+        }
+
+        // Setup Event Listeners Navigasi HUD & Sidebar Controls
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnStart = document.getElementById('btn-start-hud');
+            if (btnStart) {
+                btnStart.addEventListener('click', openHudSimulation);
+            }
+
+            // Tombol Play HUD & Sidebar
+            const handlePlay = () => {
+                hudState.isPlaying = true;
+                updatePlayPauseButton(true);
+            };
+            document.getElementById('hud-btn-play').addEventListener('click', handlePlay);
+            document.getElementById('sidebar-btn-play').addEventListener('click', handlePlay);
+
+            // Tombol Pause HUD & Sidebar
+            const handlePause = () => {
+                hudState.isPlaying = false;
+                updatePlayPauseButton(false);
+            };
+            document.getElementById('hud-btn-pause').addEventListener('click', handlePause);
+            document.getElementById('sidebar-btn-pause').addEventListener('click', handlePause);
+
+            // Tombol Stop (Menghentikan dan reset ke awal) HUD & Sidebar
+            const handleStop = () => {
+                hudState.isPlaying = false;
+                hudState.currCoordIndex = 0;
+                updatePlayPauseButton(false);
+                renderHudFrame();
+            };
+            document.getElementById('hud-btn-stop').addEventListener('click', handleStop);
+            document.getElementById('sidebar-btn-stop').addEventListener('click', handleStop);
+
+            // Tombol Buka Layar Penuh Cockpit HUD dari Sidebar
+            document.getElementById('sidebar-btn-cockpit').addEventListener('click', () => {
+                const header = document.getElementById('app-header');
+                const sidebar = document.getElementById('app-sidebar');
+                if (header) header.classList.add('hidden');
+                if (sidebar) sidebar.classList.add('hidden');
+
+                const modal = document.getElementById('navigation-hud-modal');
+                modal.classList.remove('hidden');
+
+                setTimeout(() => {
+                    if (state.map) state.map.invalidateSize();
+                }, 60);
+            });
+
+            // Tombol Tutup HUD (Kembali ke mode tampilan biasa)
+            document.getElementById('hud-btn-close').addEventListener('click', () => {
+                const header = document.getElementById('app-header');
+                const sidebar = document.getElementById('app-sidebar');
+                if (header) header.classList.remove('hidden');
+                if (sidebar) sidebar.classList.remove('hidden');
+
+                const modal = document.getElementById('navigation-hud-modal');
+                modal.classList.add('hidden');
+
+                setTimeout(() => {
+                    if (state.map) state.map.invalidateSize();
+                }, 60);
+            });
+
+            document.getElementById('hud-btn-next').addEventListener('click', () => {
+                const total = hudState.coords.length;
+                hudState.currCoordIndex = Math.min(total - 1, hudState.currCoordIndex + Math.round(total / 10));
+                renderHudFrame();
+            });
+
+            document.getElementById('hud-btn-prev').addEventListener('click', () => {
+                const total = hudState.coords.length;
+                hudState.currCoordIndex = Math.max(0, hudState.currCoordIndex - Math.round(total / 10));
+                renderHudFrame();
+            });
+
+            const handleScrub = (e) => {
+                const val = parseFloat(e.target.value);
+                const total = hudState.coords.length;
+                hudState.currCoordIndex = Math.min(total - 1, Math.floor((val / 100) * (total - 1)));
+                renderHudFrame();
+            };
+            document.getElementById('hud-progress-bar').addEventListener('input', handleScrub);
+            document.getElementById('sidebar-progress-bar').addEventListener('input', handleScrub);
+
+            document.querySelectorAll('.hud-speed-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.hud-speed-btn').forEach(b => {
+                        b.className = 'hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white';
+                    });
+                    btn.className = 'hud-speed-btn px-2 py-1 rounded-lg bg-blue-600 text-white';
+                    hudState.speedMultiplier = parseFloat(btn.dataset.speed || 1);
+                });
+            });
+
+            // Shortcut Keyboard: Spasi = Play/Pause, Esc = Tutup Mode Fullscreen HUD
+            window.addEventListener('keydown', (e) => {
+                if (hudState.isActive) {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        toggleHudPlay();
+                    } else if (e.code === 'Escape') {
+                        e.preventDefault();
+                        const header = document.getElementById('app-header');
+                        const sidebar = document.getElementById('app-sidebar');
+                        if (header) header.classList.remove('hidden');
+                        if (sidebar) sidebar.classList.remove('hidden');
+
+                        const modal = document.getElementById('navigation-hud-modal');
+                        modal.classList.add('hidden');
+
+                        setTimeout(() => {
+                            if (state.map) state.map.invalidateSize();
+                        }, 60);
+                    }
+                }
+            });
+        });
     </script>
 </body>
 </html>
