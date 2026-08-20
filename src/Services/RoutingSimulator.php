@@ -65,11 +65,11 @@ class RoutingSimulator
 
         $routes = [];
 
-        // 1. FastestRoute (Rute Tercepat: Jalan Utama / Arteri)
+        // 1. FastestRoute (Rute Tercepat: Jalan Utama)
         $routes[] = $this->buildSingleRoute(
             RouteAlternative::TYPE_FASTEST,
-            'Rute Tercepat (Jalan Utama)',
-            'Memprioritaskan jalan arteri utama untuk meminimalkan waktu tempuh.',
+            ($mode === 'foot') ? 'Rute Trotoar / Jalan Utama' : 'Rute Tercepat (Jalan Utama)',
+            ($mode === 'foot') ? 'Menyusuri jalan raya dan trotoar utama dengan navigasi mudah.' : 'Memprioritaskan jalan arteri utama untuk meminimalkan waktu tempuh.',
             $origin,
             $destination,
             $waypoints,
@@ -86,11 +86,11 @@ class RoutingSimulator
             1
         );
 
-        // 2. FuelEfficientRoute (Rute Paling Hemat BBM: Jalur Landai & Minim Hambatan)
+        // 2. FuelEfficientRoute (Rute Paling Hemat BBM / Paling Landai bagi Pejalan Kaki)
         $routes[] = $this->buildSingleRoute(
             RouteAlternative::TYPE_FUEL_EFFICIENT,
-            'Rute Paling Hemat BBM',
-            'Mengoptimalkan rute yang landai dengan tanjakan minim dan hambatan rendah.',
+            ($mode === 'foot') ? 'Rute Paling Landai (Hemat Tenaga)' : 'Rute Paling Hemat BBM',
+            ($mode === 'foot') ? 'Mengutamakan kontur jalan yang rata/landai dengan tanjakan minimal.' : 'Mengoptimalkan rute yang landai dengan tanjakan minim dan hambatan rendah.',
             $origin,
             $destination,
             $waypoints,
@@ -111,8 +111,8 @@ class RoutingSimulator
         $alleyAlleyPercentage = ($mode === 'car') ? 35.0 : 65.0;
         $routes[] = $this->buildSingleRoute(
             RouteAlternative::TYPE_ALLEY_ALTERNATIVE,
-            'Rute Alternatif Jalan Tikus',
-            'Memanfaatkan jalan lingkungan dan gang alternatif untuk memotong rute.',
+            ($mode === 'foot') ? 'Rute Pintasan Gang & Jalur Pejalan Kaki' : 'Rute Alternatif Jalan Tikus',
+            ($mode === 'foot') ? 'Memanfaatkan gang kecil dan jalan setapak warga untuk memotong jarak tempuh.' : 'Memanfaatkan jalan lingkungan dan gang alternatif untuk memotong rute.',
             $origin,
             $destination,
             $waypoints,
