@@ -56,3 +56,10 @@ Dokumen ini berisi definisi konsep dan istilah domain (*Ubiquitous Language*) un
 
 * **`RouteStep`**: Instruksi detail setiap manuver perjalanan (contoh: "Belok kiri ke Jl. Sudirman sejauh 300 meter").
 * **`Maneuver`**: Jenis pergerakan (lurus, belok kiri, belok kanan, putar balik, tiba di tujuan).
+
+---
+
+## 7. Interaktivitas & Inspeksi Rute (*Interactive Inspection*)
+
+* **`SynchronizedRouteInspection`**: Fitur interaktivitas sinkron dua arah antara daftar instruksi navigasi, marker penunjuk berdenyut (*Pulsing Target Marker*) pada peta, dan titik ketinggian pada grafik profil elevasi.
+* **`WaypointOptimizer`**: Algoritma optimasi urutan titik perantara (*Traveling Salesperson Problem / TSP*) untuk meminimalkan jarak tempuh dan konsumsi bahan bakar total.

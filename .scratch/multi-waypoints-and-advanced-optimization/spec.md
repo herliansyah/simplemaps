@@ -33,6 +33,7 @@ SimpleMaps menghadirkan peningkatan fitur navigasi rute multi-titik dan penguata
 10. As a developer, I want centralized `Formatter` helpers for distance and duration, so that string representations are consistent across all models and views without code duplication.
 11. As an API consumer, I want the calculate endpoint to accept and validate a list of waypoints seamlessly, so that external integrations can submit multi-stop deliveries easily.
 12. As a user, I want the elevation profile chart to display continuous elevation terrain across all waypoint legs from origin to final destination, so that I can see the complete elevation contour.
+13. As a driver or route planner, I want to click on a turn-by-turn instruction or an elevation graph point to highlight the exact coordinate on the map and see its corresponding elevation/step details synchronously, so that I can inspect challenging road segments precisely.
 
 ## Implementation Decisions
 
@@ -49,6 +50,9 @@ SimpleMaps menghadirkan peningkatan fitur navigasi rute multi-titik dan penguata
 4. **Penyempurnaan Formula Bahan Bakar (ADR-0001)**:
    - Integrasi kepadatan manuver: Menghitung jumlah langkah instruksi dibagi total kilometer ($\text{ManeuverDensity} = \frac{\text{StepsCount}}{\text{DistanceKm}}$). Jika kepadatan $> 2.0\text{ belokan/km}$, penalti bertambah proporsional.
    - Penyelarasan batas `ElevationMultiplier` menjadi maksimal $+40\%$ ($0.40$).
+5. **Bi-directional Interactive Route Inspection**:
+   - Klik pada daftar langkah navigasi (Turn-by-turn steps) mem-pan peta ke koordinat belokan dengan *Pulsing Target Marker* dan mengaktifkan titik koordinat/elevasi terkait pada grafik Chart.js.
+   - Klik pada titik grafik Chart.js memindahkan marker target pada peta dan melakukan auto-scroll serta penyorotan aktif pada instruksi navigasi terdekat di sidebar.
 
 ## Testing Decisions
 

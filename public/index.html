@@ -56,6 +56,14 @@
         .custom-scrollbar::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.9; }
+            50% { transform: scale(1.6); opacity: 0.4; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .pulse-marker-ring {
+            animation: pulse-ring 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden font-sans antialiased">
@@ -82,7 +90,7 @@
             </div>
             <div class="flex items-center gap-1.5 bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg border border-blue-200">
                 <i class="fa-solid fa-traffic-light text-blue-500"></i>
-                <span>Model Kemacetan Jam Sibuk</span>
+                <span>Model Jam Sibuk</span>
             </div>
             <div class="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg border border-amber-200">
                 <i class="fa-solid fa-layer-group text-amber-500"></i>
@@ -282,6 +290,7 @@
                         </h4>
                         <span id="elevation-stat" class="text-[10px] text-slate-500 font-medium"></span>
                     </div>
+                    <p class="text-[10px] text-slate-400 italic">💡 Klik titik pada grafik untuk melihat posisinya di peta & langkah navigasi.</p>
                     <div class="h-36 w-full relative">
                         <canvas id="elevation-chart"></canvas>
                     </div>
@@ -289,10 +298,13 @@
 
                 <!-- Turn-by-Turn Navigation Steps -->
                 <div id="steps-container" class="hidden bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm space-y-2">
-                    <h4 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
-                        <i class="fa-solid fa-list-ol text-blue-600"></i> Panduan Langkah Navigasi
-                    </h4>
-                    <div id="steps-list" class="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar text-xs"></div>
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-xs text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-ol text-blue-600"></i> Panduan Langkah Navigasi
+                        </h4>
+                        <span class="text-[10px] text-slate-400 italic">💡 Klik langkah untuk sorot di peta & elevasi</span>
+                    </div>
+                    <div id="steps-list" class="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar text-xs"></div>
                 </div>
 
             </div>
@@ -321,7 +333,10 @@
                 destination: null,
                 waypoints: []
             },
-            chartInstance: null
+            inspectionMarker: null, // Marker penunjuk titik interaktif di peta
+            sampledElevationPoints: [], // Cache titik elevasi sampled untuk sinkronisasi { lat, lng, ele, distKm, index }
+            chartInstance: null,
+            activeStepIndex: null
         };
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -624,6 +639,12 @@
             savingsBanner.classList.add('hidden');
             optBanner.classList.add('hidden');
 
+            // Hapus inspection marker jika ada
+            if (state.inspectionMarker) {
+                state.map.removeLayer(state.inspectionMarker);
+                state.inspectionMarker = null;
+            }
+
             const validWaypoints = state.waypoints.filter(w => w.lat && w.lng);
 
             const payload = {
@@ -813,10 +834,52 @@
                 }
             });
 
+            // Reset marker inspeksi saat ganti rute
+            if (state.inspectionMarker) {
+                state.map.removeLayer(state.inspectionMarker);
+                state.inspectionMarker = null;
+            }
+
             renderElevationChart(selectedRoute);
             renderSteps(selectedRoute);
         }
 
+        /**
+         * Menampilkan penunjuk interaktif (Inspection Marker) di peta dengan efek animasi pulsing.
+         */
+        function highlightPointOnMap(lat, lng, popupHtml) {
+            if (!lat || !lng) return;
+
+            if (state.inspectionMarker) {
+                state.map.removeLayer(state.inspectionMarker);
+            }
+
+            const inspectionIcon = L.divIcon({
+                html: `
+                    <div class="relative flex items-center justify-center w-8 h-8">
+                        <div class="absolute w-8 h-8 rounded-full bg-amber-400 pulse-marker-ring"></div>
+                        <div class="w-6 h-6 bg-amber-500 text-white rounded-full flex items-center justify-center shadow-xl border-2 border-white text-xs font-bold z-10">
+                            <i class="fa-solid fa-crosshairs text-[11px]"></i>
+                        </div>
+                    </div>
+                `,
+                className: '',
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+
+            state.inspectionMarker = L.marker([lat, lng], {
+                icon: inspectionIcon,
+                zIndexOffset: 1000
+            }).addTo(state.map);
+
+            state.inspectionMarker.bindPopup(popupHtml, { autoClose: false, closeOnClick: false }).openPopup();
+            state.map.panTo([lat, lng], { animate: true, duration: 0.4 });
+        }
+
+        /**
+         * Render Grafik Profil Ketinggian & Elevasi dengan Handler Sinkronisasi Klik Titik
+         */
         function renderElevationChart(route) {
             const container = document.getElementById('elevation-chart-container');
             const stat = document.getElementById('elevation-stat');
@@ -826,11 +889,27 @@
             stat.textContent = `Min: ${profile.min_elevation_meters}m | Max: ${profile.max_elevation_meters}m | Tanjakan: +${profile.total_ascent_meters}m`;
 
             const coords = route.coordinates || [];
-            const stepSize = Math.max(1, Math.floor(coords.length / 25));
+            const stepSize = Math.max(1, Math.floor(coords.length / 30));
             const sampled = coords.filter((_, i) => i % stepSize === 0);
 
-            const labels = sampled.map((_, i) => `${((i / (sampled.length - 1)) * (route.distance_km || 1)).toFixed(1)} km`);
-            const dataElevations = sampled.map(c => c[2] || 15);
+            // Simpan titik sampel ke state untuk sinkronisasi klik
+            state.sampledElevationPoints = [];
+            const labels = [];
+            const dataElevations = [];
+
+            sampled.forEach((c, idx) => {
+                const distKm = (idx / Math.max(1, sampled.length - 1)) * (route.distance_km || 1.0);
+                const ele = c[2] !== undefined ? Math.round(c[2]) : 15;
+                state.sampledElevationPoints.push({
+                    lat: c[0],
+                    lng: c[1],
+                    elevation: ele,
+                    distanceKm: distKm,
+                    index: idx
+                });
+                labels.push(`${distKm.toFixed(1)} km`);
+                dataElevations.push(ele);
+            });
 
             const ctx = document.getElementById('elevation-chart').getContext('2d');
             if (state.chartInstance) state.chartInstance.destroy();
@@ -843,25 +922,63 @@
                         label: 'Ketinggian (mdpl)',
                         data: dataElevations,
                         borderColor: route.color || '#2563eb',
-                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        backgroundColor: 'rgba(37, 99, 235, 0.12)',
                         fill: true,
                         tension: 0.35,
                         borderWidth: 2,
-                        pointRadius: 0
+                        pointRadius: 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: route.color || '#2563eb'
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `Elevasi: ${context.parsed.y} mdpl`
+                            }
+                        }
+                    },
                     scales: {
                         x: { grid: { display: false }, ticks: { font: { size: 9 }, maxTicksLimit: 6 } },
                         y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 9 } } }
+                    },
+                    // SINKRONISASI: Saat titik grafik elevasi diklik pengguna
+                    onClick: (event, elements) => {
+                        if (!elements || elements.length === 0) return;
+                        const elem = elements[0];
+                        const pointIndex = elem.index;
+                        const pointData = state.sampledElevationPoints[pointIndex];
+                        if (!pointData) return;
+
+                        // 1. Sorot titik di peta Leaflet
+                        highlightPointOnMap(
+                            pointData.lat,
+                            pointData.lng,
+                            `<div class="text-xs">
+                                <strong class="text-blue-600"><i class="fa-solid fa-mountain"></i> Profil Elevasi</strong><br>
+                                Ketinggian: <b>${pointData.elevation} mdpl</b><br>
+                                Jarak tempuh: <b>${pointData.distanceKm.toFixed(2)} km</b>
+                             </div>`
+                        );
+
+                        // 2. Sinkronkan dan sorot langkah navigasi terdekat
+                        highlightClosestStep(pointData.lat, pointData.lng, route.steps);
                     }
                 }
             });
         }
 
+        /**
+         * Render Daftar Langkah Navigasi dengan Handler Sinkronisasi Klik
+         */
         function renderSteps(route) {
             const container = document.getElementById('steps-container');
             const list = document.getElementById('steps-list');
@@ -870,28 +987,155 @@
 
             const steps = route.steps || [];
             if (steps.length === 0) {
-                list.innerHTML = '<p class="text-slate-400 italic">Tidak ada instruksi rincian belokan.</p>';
+                list.innerHTML = '<p class="text-slate-400 italic text-center py-2">Tidak ada instruksi rincian belokan.</p>';
                 return;
             }
 
             steps.forEach((s, idx) => {
                 const item = document.createElement('div');
-                item.className = 'p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-start gap-2 text-[11px]';
+                item.id = `step-item-${idx}`;
+                item.className = 'step-item p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 flex items-start gap-2.5 text-xs transition cursor-pointer';
+                
+                // Ikon manuver navigasi
+                let maneuverIcon = 'fa-arrow-up';
+                if (s.maneuver_type && s.maneuver_type.includes('left')) maneuverIcon = 'fa-arrow-left';
+                else if (s.maneuver_type && s.maneuver_type.includes('right')) maneuverIcon = 'fa-arrow-right';
+                else if (s.maneuver_type === 'depart') maneuverIcon = 'fa-circle-play';
+                else if (s.maneuver_type === 'arrive') maneuverIcon = 'fa-flag-checkered';
+                else if (s.maneuver_type === 'uturn') maneuverIcon = 'fa-arrows-rotate';
+
                 item.innerHTML = `
-                    <div class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px] flex-shrink-0 mt-0.5">
-                        ${idx + 1}
+                    <div class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-blue-600 shadow-sm flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">
+                        <i class="fa-solid ${maneuverIcon}"></i>
                     </div>
                     <div class="flex-1">
-                        <p class="font-semibold text-slate-800">${s.instruction}</p>
-                        <div class="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
-                            <span>${s.distance_formatted}</span>
+                        <p class="font-bold text-slate-800 leading-tight">${s.instruction}</p>
+                        <div class="flex items-center gap-2 text-[10px] text-slate-500 mt-1 font-medium">
+                            <span class="bg-slate-200/60 px-1.5 py-0.5 rounded text-slate-700">${s.distance_formatted}</span>
                             <span>&bull;</span>
                             <span>${s.duration_formatted}</span>
+                            ${s.street_name ? `<span>&bull; <span class="italic text-slate-600">${s.street_name}</span></span>` : ''}
                         </div>
                     </div>
                 `;
+
+                // SINKRONISASI: Saat baris langkah navigasi diklik
+                item.addEventListener('click', () => {
+                    selectStepItem(idx, s, route);
+                });
+
                 list.appendChild(item);
             });
+        }
+
+        /**
+         * Memilih dan menyorot langkah navigasi, peta, dan grafik elevasi secara sinkron
+         */
+        function selectStepItem(index, step, route) {
+            state.activeStepIndex = index;
+
+            // 1. Berikan efek visual aktif pada elemen langkah
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 flex items-start gap-2.5 text-xs transition cursor-pointer';
+            });
+            const activeEl = document.getElementById(`step-item-${index}`);
+            if (activeEl) {
+                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 border-blue-500 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
+                activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            // 2. Tentukan koordinat titik langkah
+            let lat = null;
+            let lng = null;
+
+            if (step.coordinates) {
+                lat = step.coordinates.latitude || step.coordinates[0];
+                lng = step.coordinates.longitude || step.coordinates[1];
+            } else {
+                // Fallback interpolasi estimasi posisi dari daftar koordinat rute
+                const coords = route.coordinates || [];
+                if (coords.length > 0) {
+                    const ratio = (index + 1) / (route.steps.length + 1);
+                    const posIndex = Math.floor(ratio * (coords.length - 1));
+                    lat = coords[posIndex][0];
+                    lng = coords[posIndex][1];
+                }
+            }
+
+            if (lat && lng) {
+                // 3. Sorot marker di peta
+                highlightPointOnMap(
+                    lat,
+                    lng,
+                    `<div class="text-xs">
+                        <strong class="text-blue-600"><i class="fa-solid fa-location-arrow"></i> Langkah #${index + 1}</strong><br>
+                        <b>${step.instruction}</b><br>
+                        <span class="text-slate-500 text-[11px]">${step.distance_formatted} &bull; ${step.duration_formatted}</span>
+                     </div>`
+                );
+
+                // 4. Cari titik sampel elevasi terdekat pada Chart.js dan sorot
+                highlightClosestChartPoint(lat, lng);
+            }
+        }
+
+        /**
+         * Mencari dan menyorot titik elevasi terdekat pada Chart.js
+         */
+        function highlightClosestChartPoint(lat, lng) {
+            if (!state.chartInstance || !state.sampledElevationPoints || state.sampledElevationPoints.length === 0) return;
+
+            let closestIdx = 0;
+            let minDistance = Infinity;
+
+            state.sampledElevationPoints.forEach((pt, i) => {
+                const dist = Math.hypot(pt.lat - lat, pt.lng - lng);
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    closestIdx = i;
+                }
+            });
+
+            // Set aktifkan titik pada Chart.js
+            state.chartInstance.setActiveElements([
+                { datasetIndex: 0, index: closestIdx }
+            ]);
+            state.chartInstance.tooltip.setActiveElements([
+                { datasetIndex: 0, index: closestIdx }
+            ]);
+            state.chartInstance.update();
+        }
+
+        /**
+         * Mencari dan menyorot langkah navigasi terdekat saat titik elevasi diklik
+         */
+        function highlightClosestStep(lat, lng, steps) {
+            if (!steps || steps.length === 0) return;
+
+            let closestStepIdx = 0;
+            let minDistance = Infinity;
+
+            steps.forEach((s, idx) => {
+                if (s.coordinates) {
+                    const sLat = s.coordinates.latitude || s.coordinates[0];
+                    const sLng = s.coordinates.longitude || s.coordinates[1];
+                    const dist = Math.hypot(sLat - lat, sLng - lng);
+                    if (dist < minDistance) {
+                        minDistance = dist;
+                        closestStepIdx = idx;
+                    }
+                }
+            });
+
+            // Sorot baris langkah terdekat di sidebar
+            document.querySelectorAll('.step-item').forEach(el => {
+                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50/70 border border-slate-200/80 flex items-start gap-2.5 text-xs transition cursor-pointer';
+            });
+            const activeEl = document.getElementById(`step-item-${closestStepIdx}`);
+            if (activeEl) {
+                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 border-blue-500 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
+                activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
         }
     </script>
 </body>
