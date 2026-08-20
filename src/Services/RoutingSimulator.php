@@ -164,8 +164,8 @@ class RoutingSimulator
         // Hasilkan deretan titik koordinat interpolasi realistis
         $coordinates = $this->interpolateCoordinates($origin, $destination, $waypoints, $curveSeed);
 
-        // Pasang profil ketinggian
-        $coordinatesWithElevation = $this->elevationService->generateSyntheticElevations($coordinates, 25.0, $elevationRoughness);
+        // Pasang profil ketinggian nyata (Open-Meteo DEM)
+        $coordinatesWithElevation = $this->elevationService->enrichCoordinatesWithRealElevation($coordinates, $elevationRoughness);
         $elevationProfile = $this->elevationService->analyze($coordinatesWithElevation);
 
         // Hitung durasi dasar

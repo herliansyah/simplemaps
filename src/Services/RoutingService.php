@@ -215,8 +215,8 @@ class RoutingService
                 $coordinates[] = new Coordinates((float) $pt[1], (float) $pt[0]);
             }
 
-            $roughness = ($idx === 1 && $request->shouldAvoidSteepSlopes()) ? 0.3 : 0.8;
-            $coordinatesWithEle = $this->elevationService->generateSyntheticElevations($coordinates, 20.0, $roughness);
+            $roughness = ($idx === 1 && $request->shouldAvoidSteepSlopes()) ? 0.3 : 1.0;
+            $coordinatesWithEle = $this->elevationService->enrichCoordinatesWithRealElevation($coordinates, $roughness);
             $elevationProfile = $this->elevationService->analyze($coordinatesWithEle);
 
             $alleyPercentage = ($idx === 2) ? 45.0 : (($idx === 1) ? 5.0 : 10.0);
@@ -365,7 +365,7 @@ class RoutingService
                 foreach ($mGeom as $pt) {
                     $mCoords[] = new Coordinates((float) $pt[1], (float) $pt[0]);
                 }
-                $mCoordsWithEle = $this->elevationService->generateSyntheticElevations($mCoords, 20.0, 0.8);
+                $mCoordsWithEle = $this->elevationService->enrichCoordinatesWithRealElevation($mCoords, 1.0);
                 $mEleProfile = $this->elevationService->analyze($mCoordsWithEle);
 
                 $mSteps = [];
