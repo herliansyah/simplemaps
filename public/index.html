@@ -910,6 +910,33 @@
                     `;
                 }
 
+                const weather = route.weather_info || null;
+                let weatherBadgeHtml = '';
+                let weatherAlertHtml = '';
+
+                if (weather) {
+                    const isRainy = weather.is_rainy;
+                    const weatherBg = isRainy
+                        ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/60'
+                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
+                    
+                    weatherBadgeHtml = `
+                        <div class="mt-2 flex items-center justify-between px-2 py-1 rounded-lg border text-[10px] font-semibold ${weatherBg}">
+                            <span class="flex items-center gap-1.5"><i class="${weather.weather_icon}"></i> Cuaca: ${weather.condition_label}</span>
+                            <span>${weather.temperature_formatted}</span>
+                        </div>
+                    `;
+
+                    if (weather.has_safety_alert && weather.safety_alert) {
+                        weatherAlertHtml = `
+                            <div class="mt-2 p-2 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-[10px] text-orange-800 dark:text-orange-300 flex items-start gap-2">
+                                <i class="fa-solid fa-triangle-exclamation text-xs text-orange-600 dark:text-orange-400 mt-0.5 flex-shrink-0"></i>
+                                <span>${weather.safety_alert}</span>
+                            </div>
+                        `;
+                    }
+                }
+
                 card.innerHTML = `
                     <div class="flex items-start justify-between">
                         <div class="flex items-center gap-2">
@@ -934,6 +961,8 @@
                             <span>+${route.elevation_profile.total_ascent_meters}m</span>
                         </div>
                     </div>
+                    ${weatherBadgeHtml}
+                    ${weatherAlertHtml}
                     ${trafficBadgeHtml}
                     ${fuelSectionHtml}
                 `;

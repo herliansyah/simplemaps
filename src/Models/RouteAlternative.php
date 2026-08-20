@@ -27,6 +27,7 @@ class RouteAlternative
     private float $alleyPercentage;
     private string $color;
     private array $trafficInfo;
+    private ?RouteWeatherInfo $weatherInfo;
 
     /**
      * Konstruktor RouteAlternative.
@@ -45,6 +46,7 @@ class RouteAlternative
      * @param string $color Kode warna hex untuk rendering polyline Leaflet
      * @param array $trafficInfo Rincian informasi analisis kemacetan lalu lintas
      * @param TollCalculationResult|null $tollCalculation Rincian deteksi dan tarif jalan tol
+     * @param RouteWeatherInfo|null $weatherInfo Informasi kondisi cuaca dan alert keselamatan
      */
     public function __construct(
         string $id,
@@ -60,7 +62,8 @@ class RouteAlternative
         float $alleyPercentage = 0.0,
         string $color = '#3b82f6',
         array $trafficInfo = [],
-        ?TollCalculationResult $tollCalculation = null
+        ?TollCalculationResult $tollCalculation = null,
+        ?RouteWeatherInfo $weatherInfo = null
     ) {
         $this->id = $id;
         $this->type = $type;
@@ -76,6 +79,7 @@ class RouteAlternative
         $this->color = $color;
         $this->trafficInfo = $trafficInfo;
         $this->tollCalculation = $tollCalculation;
+        $this->weatherInfo = $weatherInfo;
     }
 
     public function getId(): string
@@ -143,9 +147,19 @@ class RouteAlternative
         return $this->color;
     }
 
+    public function getTrafficInfo(): array
+    {
+        return $this->trafficInfo;
+    }
+
     public function getTollCalculation(): ?TollCalculationResult
     {
         return $this->tollCalculation;
+    }
+
+    public function getWeatherInfo(): ?RouteWeatherInfo
+    {
+        return $this->weatherInfo;
     }
 
     public function getTotalTripCostIdr(): float
@@ -195,6 +209,7 @@ class RouteAlternative
             'elevation_profile' => $this->elevationProfile->toArray(),
             'fuel_calculation' => $this->fuelCalculation ? $this->fuelCalculation->toArray() : null,
             'toll_calculation' => $this->tollCalculation ? $this->tollCalculation->toArray() : null,
+            'weather_info' => $this->weatherInfo ? $this->weatherInfo->toArray() : null,
             'total_trip_cost_idr' => round($totalCost),
             'total_trip_cost_formatted' => 'Rp ' . number_format($totalCost, 0, ',', '.'),
             'steps_count' => count($this->steps),

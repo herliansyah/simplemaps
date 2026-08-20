@@ -17,6 +17,7 @@ $testClasses = [
     \Tests\Unit\ElevationServiceTest::class,
     \Tests\Unit\FuelCalculationServiceTest::class,
     \Tests\Unit\TollRoadServiceTest::class,
+    \Tests\Unit\WeatherServiceTest::class,
     \Tests\Unit\TrafficServiceTest::class,
     \Tests\Unit\WaypointOptimizerServiceTest::class,
     \Tests\Unit\RoutePlanTest::class,

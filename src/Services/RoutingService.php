@@ -23,6 +23,7 @@ class RoutingService
     /** @var array<RoutingProviderInterface> */
     private array $providers;
     private WaypointOptimizerService $waypointOptimizer;
+    private WeatherService $weatherService;
 
     /**
      * @param RoutingSimulator|null $simulator
@@ -30,6 +31,7 @@ class RoutingService
      * @param FuelCalculationService|null $fuelCalculationService
      * @param TrafficService|null $trafficService
      * @param WaypointOptimizerService|null $waypointOptimizer
+     * @param WeatherService|null $weatherService
      * @param string|null $apiKey
      * @param array<RoutingProviderInterface>|null $customProviders
      */
@@ -39,10 +41,12 @@ class RoutingService
         ?FuelCalculationService $fuelCalculationService = null,
         ?TrafficService $trafficService = null,
         ?WaypointOptimizerService $waypointOptimizer = null,
+        ?WeatherService $weatherService = null,
         ?string $apiKey = null,
         ?array $customProviders = null
     ) {
         $this->waypointOptimizer = $waypointOptimizer ?? new WaypointOptimizerService();
+        $this->weatherService = $weatherService ?? new WeatherService();
 
         if ($customProviders !== null) {
             $this->providers = $customProviders;
@@ -104,6 +108,40 @@ class RoutingService
                     continue;
                 }
             }
+        }
+
+        // Domain Enrichment: Weather Intelligence
+        if (!empty($routes)) {
+            $weatherInfo = $this->weatherService->analyzeRouteWeather(
+                $routes[0]->getCoordinates(),
+                $request->getMode()
+            );
+
+            $enrichedRoutes = [];
+            foreach ($routes as $route) {
+                if ($route->getWeatherInfo() === null) {
+                    $enrichedRoutes[] = new RouteAlternative(
+                        $route->getId(),
+                        $route->getType(),
+                        $route->getTitle(),
+                        $route->getDescription(),
+                        $route->getDistanceMeters(),
+                        $route->getDurationSeconds(),
+                        $route->getCoordinates(),
+                        $route->getElevationProfile(),
+                        $route->getSteps(),
+                        $route->getFuelCalculation(),
+                        $route->getAlleyPercentage(),
+                        $route->getColor(),
+                        $route->getTrafficInfo(),
+                        $route->getTollCalculation(),
+                        $weatherInfo
+                    );
+                } else {
+                    $enrichedRoutes[] = $route;
+                }
+            }
+            $routes = $enrichedRoutes;
         }
 
         return new RoutePlan($routes, $optimizationInfo, $request->getMode());
