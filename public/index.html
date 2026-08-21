@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SimpleMaps - Navigasi Cerdas & Efisiensi Bahan Bakar</title>
     
+    <!-- Google Fonts: Plus Jakarta Sans & Space Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -12,13 +17,26 @@
             darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"Space Mono"', 'monospace'],
+                    },
                     colors: {
+                        brutal: {
+                            yellow: '#FACC15',
+                            lime: '#A3E635',
+                            orange: '#FB923C',
+                            ink: '#0F172A',
+                            paper: '#F8FAFC',
+                            surface: '#FFFFFF',
+                            muted: '#94A3B8',
+                        },
                         brand: {
                             50: '#eff6ff',
                             100: '#dbeafe',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
                         },
                         eco: {
                             50: '#f0fdf4',
@@ -26,6 +44,14 @@
                             600: '#16a34a',
                             700: '#15803d',
                         }
+                    },
+                    boxShadow: {
+                        'brutal-sm': '2px 2px 0px #0F172A',
+                        'brutal': '3px 3px 0px #0F172A',
+                        'brutal-lg': '5px 5px 0px #0F172A',
+                        'brutal-dark-sm': '2px 2px 0px #F8FAFC',
+                        'brutal-dark': '3px 3px 0px #F8FAFC',
+                        'brutal-dark-lg': '5px 5px 0px #F8FAFC',
                     }
                 }
             }
@@ -43,19 +69,28 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
+        :root {
+            --font-display: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+        }
+        
         .custom-scrollbar::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
+            width: 6px;
+            height: 6px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: rgba(0, 0, 0, 0.05);
+            background: #e2e8f0;
+            border-left: 1px solid #0f172a;
+        }
+        .dark .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+            border-left: 1px solid #475569;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #94a3b8;
-            border-radius: 4px;
+            background: #0f172a;
         }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #64748b;
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #f8fafc;
         }
         @keyframes pulse-ring {
             0% { transform: scale(0.8); opacity: 0.9; }
@@ -65,44 +100,54 @@
         .pulse-marker-ring {
             animation: pulse-ring 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
         }
+        .brutal-btn-press {
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .brutal-btn-press:hover {
+            transform: translate(-1px, -1px);
+        }
+        .brutal-btn-press:active {
+            transform: translate(2px, 2px);
+            box-shadow: 0px 0px 0px #0F172A !important;
+        }
     </style>
 </head>
-<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen flex flex-col overflow-hidden font-sans antialiased transition-colors duration-300">
+<body class="bg-[#f1f5f9] dark:bg-[#090d16] text-[#0f172a] dark:text-[#f8fafc] h-screen flex flex-col overflow-hidden font-sans antialiased">
 
-    <!-- Top Navigation Bar -->
-    <header id="app-header" class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center justify-between shadow-sm z-30 flex-shrink-0 transition-colors">
+    <!-- Top Navigation Bar (Neo-Brutalist) -->
+    <header id="app-header" class="bg-white dark:bg-[#0f172a] border-b-2 border-black dark:border-white px-4 py-2.5 flex items-center justify-between z-30 flex-shrink-0">
         <div class="flex items-center space-x-3">
-            <div class="w-9 h-9 bg-gradient-to-tr from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md shadow-blue-500/30">
+            <div class="w-10 h-10 bg-black dark:bg-brutal-yellow text-white dark:text-black border-2 border-black dark:border-white rounded-none shadow-brutal dark:shadow-brutal-dark flex items-center justify-center font-black">
                 <i class="fa-solid fa-route text-lg"></i>
             </div>
             <div>
-                <h1 class="font-bold text-base text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                    SimpleMaps <span class="bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300 text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider">v2.0 Pro</span>
+                <h1 class="font-extrabold text-base text-black dark:text-white tracking-tight flex items-center gap-2">
+                    SIMPLEMAPS <span class="bg-brutal-yellow text-black text-[10px] font-black px-2 py-0.5 border border-black uppercase tracking-wider shadow-[1px_1px_0px_#000]">RAT-RUN v2.0</span>
                 </h1>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Navigasi Multi-Moda, Jalan Tikus & Optimasi Hemat BBM</p>
+                <p class="text-[11px] text-slate-700 dark:text-slate-300 font-bold font-mono">NAVIGASI MULTI-MODA & SHORTCUT JALAN TIKUS</p>
             </div>
         </div>
 
         <div class="flex items-center space-x-3">
             <!-- Quick Status Badges (Desktop) -->
-            <div class="hidden md:flex items-center space-x-3 text-xs font-medium">
-                <div class="flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                    <i class="fa-solid fa-leaf text-emerald-500"></i>
-                    <span id="badge-eco-text">Model Eco-Fuel</span>
+            <div class="hidden md:flex items-center space-x-2 text-xs font-mono font-bold">
+                <div class="flex items-center gap-1.5 bg-brutal-lime text-black px-2.5 py-1 border-2 border-black shadow-[2px_2px_0px_#000]">
+                    <i class="fa-solid fa-leaf"></i>
+                    <span id="badge-eco-text">ECO-OPTIMIZED</span>
                 </div>
-                <div class="flex items-center gap-1.5 bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800">
-                    <i class="fa-solid fa-traffic-light text-blue-500"></i>
-                    <span>Jam Sibuk</span>
+                <div class="flex items-center gap-1.5 bg-brutal-orange text-black px-2.5 py-1 border-2 border-black shadow-[2px_2px_0px_#000]">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>SHORTCUT-ENGINE</span>
                 </div>
-                <div class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800">
-                    <i class="fa-solid fa-layer-group text-amber-500"></i>
-                    <span>Multi-Waypoints</span>
+                <div class="flex items-center gap-1.5 bg-white dark:bg-slate-800 text-black dark:text-white px-2.5 py-1 border-2 border-black dark:border-white shadow-[2px_2px_0px_#000] dark:shadow-[2px_2px_0px_#fff]">
+                    <i class="fa-solid fa-layer-group text-blue-600 dark:text-blue-400"></i>
+                    <span>WAYPOINTS</span>
                 </div>
             </div>
 
             <!-- Dark Mode Toggle Button -->
             <button type="button" id="btn-theme-toggle" title="Ganti Tema (Terang / Gelap)" 
-                class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition shadow-sm flex items-center justify-center">
+                class="p-2 border-2 border-black dark:border-white bg-brutal-yellow text-black hover:bg-yellow-400 transition shadow-brutal-sm dark:shadow-brutal-dark-sm brutal-btn-press flex items-center justify-center font-bold">
                 <i class="fa-solid fa-moon text-sm" id="theme-icon"></i>
             </button>
         </div>
@@ -112,38 +157,38 @@
     <div class="flex-1 flex overflow-hidden relative">
 
         <!-- Sidebar / Control Panel (Left) -->
-        <aside id="app-sidebar" class="w-full md:w-[460px] lg:w-[490px] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-20 shadow-xl md:shadow-none flex-shrink-0 transition-colors">
+        <aside id="app-sidebar" class="w-full md:w-[460px] lg:w-[490px] bg-[#f8fafc] dark:bg-[#0d131f] border-r-2 border-black dark:border-white flex flex-col z-20 flex-shrink-0">
             
-            <!-- Mode Selector Tabs -->
-            <div class="p-3 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
-                <div class="grid grid-cols-3 gap-1 bg-slate-200/80 dark:bg-slate-800 p-1 rounded-xl text-xs font-semibold">
-                    <button type="button" data-mode="car" class="mode-btn active py-2 rounded-lg flex items-center justify-center gap-2 transition bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm">
-                        <i class="fa-solid fa-car-side"></i> Mobil
+            <!-- Mode Selector Tabs (Brutalist Group) -->
+            <div class="p-3 bg-white dark:bg-[#131b2c] border-b-2 border-black dark:border-white flex-shrink-0">
+                <div class="grid grid-cols-3 gap-2 text-xs font-black">
+                    <button type="button" data-mode="car" class="mode-btn active py-2 px-1 border-2 border-black dark:border-white bg-black text-white dark:bg-brutal-yellow dark:text-black shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center justify-center gap-1.5 brutal-btn-press">
+                        <i class="fa-solid fa-car-side"></i> MOBIL
                     </button>
-                    <button type="button" data-mode="motorcycle" class="mode-btn py-2 rounded-lg flex items-center justify-center gap-2 transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                        <i class="fa-solid fa-motorcycle"></i> Motor
+                    <button type="button" data-mode="motorcycle" class="mode-btn py-2 px-1 border-2 border-black dark:border-white bg-white dark:bg-slate-800 text-black dark:text-white shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center justify-center gap-1.5 brutal-btn-press">
+                        <i class="fa-solid fa-motorcycle"></i> MOTOR
                     </button>
-                    <button type="button" data-mode="foot" class="mode-btn py-2 rounded-lg flex items-center justify-center gap-2 transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-                        <i class="fa-solid fa-person-walking"></i> Jalan Kaki
+                    <button type="button" data-mode="foot" class="mode-btn py-2 px-1 border-2 border-black dark:border-white bg-white dark:bg-slate-800 text-black dark:text-white shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center justify-center gap-1.5 brutal-btn-press">
+                        <i class="fa-solid fa-person-walking"></i> JALAN KAKI
                     </button>
                 </div>
             </div>
 
-            <!-- Route Input Form -->
-            <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 space-y-2.5 bg-white dark:bg-slate-900 flex-shrink-0 transition-colors">
+            <!-- Route Input Form (Neo-Brutalist) -->
+            <div class="p-3.5 border-b-2 border-black dark:border-white space-y-3 bg-white dark:bg-[#0f172a] flex-shrink-0">
                 <div class="space-y-2">
                     <!-- Origin -->
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600 dark:text-emerald-400">
-                            <i class="fa-solid fa-circle-dot text-sm"></i>
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-black dark:text-brutal-lime font-black">
+                            <span class="font-mono text-xs">[A]</span>
                         </div>
                         <input type="text" id="input-origin" placeholder="Cari titik awal keberangkatan..." 
-                            class="w-full pl-9 pr-10 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                            class="w-full pl-10 pr-10 py-2.5 text-xs font-bold bg-[#f8fafc] dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-none focus:outline-none focus:bg-yellow-50 dark:focus:bg-slate-800 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                             value="Monumen Nasional (Monas), Jakarta Pusat">
-                        <button type="button" id="btn-gps" title="Gunakan Lokasi Saya" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400">
-                            <i class="fa-solid fa-crosshairs"></i>
+                        <button type="button" id="btn-gps" title="Gunakan Lokasi Saya (GPS)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-black dark:text-white hover:text-blue-600 dark:hover:text-brutal-yellow transition">
+                            <i class="fa-solid fa-crosshairs text-sm"></i>
                         </button>
-                        <div id="origin-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                        <div id="origin-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white shadow-brutal-lg max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
                     </div>
 
                     <!-- Dynamic Waypoints Container -->
@@ -151,52 +196,49 @@
 
                     <!-- Add Waypoint & Swap Buttons -->
                     <div class="flex justify-between items-center px-1">
-                        <button type="button" id="btn-add-waypoint" class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold flex items-center gap-1.5 py-1 px-2 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/40 transition">
-                            <i class="fa-solid fa-plus-circle"></i> Tambah Titik Singgah
+                        <button type="button" id="btn-add-waypoint" class="text-xs font-black text-black dark:text-white hover:text-blue-700 dark:hover:text-brutal-yellow flex items-center gap-1.5 py-1 px-2 border border-black dark:border-white bg-[#f1f5f9] dark:bg-[#1e293b] shadow-[1px_1px_0px_#000] dark:shadow-[1px_1px_0px_#fff] brutal-btn-press">
+                            <i class="fa-solid fa-plus-circle text-blue-600 dark:text-brutal-yellow"></i> TAMBAH TITIK SINGGAH
                         </button>
-                        <button type="button" id="btn-swap" class="text-xs text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 px-2 py-1 rounded-md flex items-center gap-1 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                            <i class="fa-solid fa-arrow-down-up-across-line text-[10px]"></i> Tukar Arah
+                        <button type="button" id="btn-swap" class="text-xs font-black text-black dark:text-white hover:text-blue-700 dark:hover:text-brutal-yellow px-2 py-1 border border-black dark:border-white bg-[#f1f5f9] dark:bg-[#1e293b] shadow-[1px_1px_0px_#000] dark:shadow-[1px_1px_0px_#fff] flex items-center gap-1 brutal-btn-press">
+                            <i class="fa-solid fa-arrow-down-up-across-line text-[10px]"></i> TUKAR ARAH
                         </button>
                     </div>
 
                     <!-- Destination -->
                     <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-red-600 dark:text-red-400">
-                            <i class="fa-solid fa-location-dot text-sm"></i>
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-black dark:text-brutal-orange font-black">
+                            <span class="font-mono text-xs">[B]</span>
                         </div>
                         <input type="text" id="input-destination" placeholder="Cari lokasi tujuan akhir..." 
-                            class="w-full pl-9 pr-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                            class="w-full pl-10 pr-3 py-2.5 text-xs font-bold bg-[#f8fafc] dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-none focus:outline-none focus:bg-yellow-50 dark:focus:bg-slate-800 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                             value="Senayan City Mall, Jakarta Selatan">
-                        <div id="dest-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                        <div id="dest-suggestions" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white shadow-brutal-lg max-h-48 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
                     </div>
                 </div>
 
-                <!-- Preferensi Lanjutan (Collapsible) -->
+                <!-- Preferensi Lanjutan (Collapsible Neo-Brutalist Panel) -->
                 <div class="mt-2">
-                    <button type="button" id="btn-toggle-options" class="w-full flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white py-1 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-medium">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-sliders text-slate-500 dark:text-slate-400"></i> <span id="options-label-text">Pengaturan Rute, Macet & BBM</span></span>
-                        <i class="fa-solid fa-chevron-down text-[10px] transition-transform" id="icon-options-chevron"></i>
+                    <button type="button" id="btn-toggle-options" class="w-full flex items-center justify-between text-xs font-extrabold text-black dark:text-white py-1.5 px-2.5 border-2 border-black dark:border-white bg-brutal-yellow dark:bg-[#1e293b] shadow-brutal-sm dark:shadow-brutal-dark-sm brutal-btn-press">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-sliders"></i> <span id="options-label-text">PREFERENSI JALAN TIKUS, MACET & BBM</span></span>
+                        <i class="fa-solid fa-chevron-down text-xs transition-transform" id="icon-options-chevron"></i>
                     </button>
 
-                    <div id="options-panel" class="hidden mt-2 p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
+                    <div id="options-panel" class="hidden mt-2 p-3 bg-[#f8fafc] dark:bg-[#131b2c] border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-dark space-y-3 text-xs">
                         <!-- Opsi Optimasi Titik Singgah (TSP) -->
                         <div class="flex items-center justify-between">
                             <div>
-                                <span class="font-semibold text-slate-700 dark:text-slate-200 block">Optimalkan Urutan Singgah (TSP)</span>
-                                <span class="text-[10px] text-slate-500 dark:text-slate-400">Otomatis urutkan rute paling hemat & pendek</span>
+                                <span class="font-black text-black dark:text-white block uppercase">Optimasi Urutan Singgah (TSP)</span>
+                                <span class="text-[10px] text-slate-600 dark:text-slate-400 font-mono">Urutkan otomatis rute paling efisien</span>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="pref-optimize-waypoints" class="sr-only peer" checked>
-                                <div class="w-8 h-4 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
-                            </label>
+                            <input type="checkbox" id="pref-optimize-waypoints" class="w-4 h-4 border-2 border-black accent-black cursor-pointer" checked>
                         </div>
 
                         <!-- Pilihan Waktu Jam Sibuk -->
-                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
-                            <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1 flex items-center gap-1.5">
-                                <i class="fa-solid fa-traffic-light text-amber-500"></i> Simulasi Kemacetan / Jam Berangkat:
+                        <div class="pt-2 border-t-2 border-black/10 dark:border-white/10">
+                            <label class="block font-black text-black dark:text-white mb-1 flex items-center gap-1.5 uppercase">
+                                <i class="fa-solid fa-traffic-light text-amber-500"></i> Simulasi Jam Berangkat & Macet:
                             </label>
-                            <select id="pref-departure-time" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                            <select id="pref-departure-time" class="w-full p-2 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white text-xs font-bold focus:outline-none shadow-[2px_2px_0px_#000]">
                                 <option value="now" selected>🕒 Waktu Saat Ini (Otomatis)</option>
                                 <option value="morning_rush">🌅 Jam Sibuk Pagi (07.00 - 09.30) - Macet</option>
                                 <option value="evening_rush">🌆 Jam Sibuk Sore (16.30 - 19.30) - Macet</option>
@@ -205,32 +247,31 @@
                             </select>
                         </div>
 
-                        <!-- Opsi Jalan Tikus -->
-                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
-                            <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Preferensi Jalan Tikus (Alley):</label>
-                            <select id="pref-alley" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                        <!-- Opsi Jalan Tikus (Highlight Utama) -->
+                        <div class="pt-2 border-t-2 border-black/10 dark:border-white/10 p-2 bg-yellow-50 dark:bg-yellow-950/20 border border-black dark:border-yellow-500/40">
+                            <label class="block font-black text-black dark:text-brutal-yellow mb-1 uppercase flex items-center gap-1.5">
+                                <i class="fa-solid fa-person-burst text-black dark:text-brutal-yellow"></i> Mode Jalan Tikus (Shortcut Alley):
+                            </label>
+                            <select id="pref-alley" class="w-full p-2 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white text-xs font-black focus:outline-none shadow-[2px_2px_0px_#000]">
                                 <option value="avoid">Hindari Jalan Tikus (Utamakan Jalan Raya)</option>
                                 <option value="allow">Izinkan Jika Efisien</option>
-                                <option value="prefer">Prioritaskan Jalan Tikus (Khusus Motor/Pintasan)</option>
+                                <option value="prefer">⚡ Prioritaskan Jalan Tikus (Pintasan Gang Motor)</option>
                             </select>
                         </div>
 
                         <!-- Filter Tanjakan Curam -->
-                        <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
+                        <div class="flex items-center justify-between pt-2 border-t-2 border-black/10 dark:border-white/10">
                             <div>
-                                <span class="font-semibold text-slate-700 dark:text-slate-200 block">Hindari Tanjakan Curam</span>
-                                <span class="text-[10px] text-slate-500 dark:text-slate-400">Filter kemiringan jalan ≥ 8%</span>
+                                <span class="font-black text-black dark:text-white block uppercase">Hindari Tanjakan Curam</span>
+                                <span class="text-[10px] text-slate-600 dark:text-slate-400 font-mono">Filter kemiringan jalan ≥ 8%</span>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="pref-avoid-steep" class="sr-only peer">
-                                <div class="w-8 h-4 bg-slate-300 dark:bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600"></div>
-                            </label>
+                            <input type="checkbox" id="pref-avoid-steep" class="w-4 h-4 border-2 border-black accent-black cursor-pointer">
                         </div>
 
                         <!-- Preferensi Jalan Tol (Khusus Mobil) -->
-                        <div id="toll-toggle-container" class="pt-2 border-t border-slate-200 dark:border-slate-700">
-                            <label class="block font-semibold text-slate-700 dark:text-slate-200 mb-1">Preferensi Jalan Tol:</label>
-                            <select id="pref-toll" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                        <div id="toll-toggle-container" class="pt-2 border-t-2 border-black/10 dark:border-white/10">
+                            <label class="block font-black text-black dark:text-white mb-1 uppercase">Preferensi Jalan Tol:</label>
+                            <select id="pref-toll" class="w-full p-2 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white text-xs font-bold focus:outline-none shadow-[2px_2px_0px_#000]">
                                 <option value="allow" selected>Otomatis (Gunakan Tol Jika Cepat)</option>
                                 <option value="prefer">Prioritaskan / Harus Lewat Tol 🛣️</option>
                                 <option value="avoid">Hindari Jalan Tol (Non-Tol Bebas Tarif) 🚫</option>
@@ -238,122 +279,122 @@
                         </div>
 
                         <!-- Pengaturan BBM -->
-                        <div id="fuel-settings-container" class="pt-2 border-t border-slate-200 dark:border-slate-700 space-y-2">
-                            <label class="block font-semibold text-slate-700 dark:text-slate-200">Jenis BBM & Efisiensi:</label>
+                        <div id="fuel-settings-container" class="pt-2 border-t-2 border-black/10 dark:border-white/10 space-y-2">
+                            <label class="block font-black text-black dark:text-white uppercase">Jenis BBM & Efisiensi:</label>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
-                                    <span class="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Jenis Bahan Bakar:</span>
-                                    <select id="fuel-type" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none">
+                                    <span class="text-[10px] text-slate-600 dark:text-slate-400 block mb-0.5 font-bold">Jenis Bahan Bakar:</span>
+                                    <select id="fuel-type" class="w-full p-2 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white text-xs font-bold focus:outline-none shadow-[2px_2px_0px_#000]">
                                         <option value="pertalite" selected>Pertalite (Rp 10.000/L)</option>
                                         <option value="pertamax">Pertamax (Rp 12.950/L)</option>
                                         <option value="solar">Solar (Rp 6.800/L)</option>
                                     </select>
                                 </div>
                                 <div>
-                                    <span class="text-[10px] text-slate-500 dark:text-slate-400 block mb-0.5">Efisiensi (km/L):</span>
-                                    <input type="number" id="fuel-rate" class="w-full p-1.5 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-lg text-xs focus:ring-blue-500 focus:outline-none" value="12.0" step="0.5" min="1">
+                                    <span class="text-[10px] text-slate-600 dark:text-slate-400 block mb-0.5 font-bold">Efisiensi (km/L):</span>
+                                    <input type="number" id="fuel-rate" class="w-full p-2 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white text-xs font-mono font-bold focus:outline-none shadow-[2px_2px_0px_#000]" value="12.0" step="0.5" min="1">
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Tombol Hitung Rute -->
-                <button type="button" id="btn-calculate" class="w-full mt-2 py-2.5 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-bold text-xs shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
-                    <i class="fa-solid fa-magnifying-glass-location text-sm"></i>
-                    <span>Cari & Bandingkan Rute</span>
+                <!-- Tombol Hitung Rute (Brutalist CTA Button) -->
+                <button type="button" id="btn-calculate" class="w-full mt-2 py-3 px-4 bg-brutal-lime text-black border-2 border-black dark:border-white font-black text-xs uppercase tracking-wider shadow-brutal dark:shadow-brutal-dark flex items-center justify-center gap-2 brutal-btn-press hover:bg-lime-400">
+                    <i class="fa-solid fa-magnifying-glass-location text-base"></i>
+                    <span>CARI & BANDINGKAN RUTE</span>
                 </button>
             </div>
 
-            <!-- Area Hasil Kalkulasi Rute (Scrollable) -->
-            <div id="results-container" class="flex-1 overflow-y-auto p-3.5 space-y-3.5 custom-scrollbar">
+            <!-- Area Hasil Kalkulasi Rute (Scrollable Brutalist Container) -->
+            <div id="results-container" class="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
                 
                 <!-- Loading State -->
                 <div id="loading-state" class="hidden py-10 flex flex-col items-center justify-center text-center space-y-3">
-                    <div class="w-9 h-9 border-4 border-blue-200 dark:border-blue-900 border-t-blue-600 dark:border-t-blue-400 rounded-full animate-spin"></div>
-                    <p class="text-xs font-semibold text-slate-600 dark:text-slate-300" id="loading-text">Menghitung rute, optimasi multi-waypoint & profil BBM...</p>
+                    <div class="w-10 h-10 border-4 border-black dark:border-white border-t-brutal-yellow dark:border-t-brutal-yellow animate-spin"></div>
+                    <p class="text-xs font-black uppercase text-black dark:text-white font-mono" id="loading-text">MENGHITUNG RUTE & SHORTCUT JALAN TIKUS...</p>
                 </div>
 
                 <!-- Empty Initial State -->
-                <div id="empty-state" class="py-10 text-center text-slate-400 dark:text-slate-500 space-y-2">
-                    <i class="fa-solid fa-map-location-dot text-4xl text-slate-300 dark:text-slate-600"></i>
-                    <p class="text-xs font-medium">Tentukan titik perjalanan, lalu klik <strong>Cari & Bandingkan Rute</strong>.</p>
+                <div id="empty-state" class="py-10 text-center text-slate-500 dark:text-slate-400 space-y-3 p-4 border-2 border-dashed border-black/30 dark:border-white/30">
+                    <i class="fa-solid fa-map-location-dot text-4xl text-black dark:text-white"></i>
+                    <p class="text-xs font-bold font-mono">TENTUKAN TITIK PERJALANAN, LALU KLIK <span class="bg-brutal-yellow text-black px-1.5 py-0.5 border border-black">CARI & BANDINGKAN RUTE</span>.</p>
                 </div>
 
                 <!-- TSP Optimization Saved Banner -->
-                <div id="optimization-banner" class="hidden p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-start gap-2.5 shadow-sm text-xs">
-                    <div class="p-1.5 bg-amber-500 text-white rounded-lg"><i class="fa-solid fa-route"></i></div>
+                <div id="optimization-banner" class="hidden p-3 bg-brutal-yellow text-black border-2 border-black shadow-brutal flex items-start gap-2.5 text-xs">
+                    <div class="p-1 bg-black text-white font-black"><i class="fa-solid fa-route"></i></div>
                     <div>
-                        <h4 class="font-bold text-amber-900 dark:text-amber-200" id="opt-title">Urutan Titik Singgah Dioptimalkan!</h4>
-                        <p class="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5" id="opt-desc"></p>
+                        <h4 class="font-black uppercase tracking-tight" id="opt-title">URUTAN TITIK SINGGAH DIOPTIMALKAN (TSP)!</h4>
+                        <p class="text-[11px] font-bold mt-0.5" id="opt-desc"></p>
                     </div>
                 </div>
 
                 <!-- Fuel Savings Highlight Card -->
-                <div id="savings-banner" class="hidden p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-xl flex items-start gap-2.5 shadow-sm">
-                    <div class="p-1.5 bg-emerald-500 text-white rounded-lg"><i class="fa-solid fa-piggy-bank text-sm"></i></div>
+                <div id="savings-banner" class="hidden p-3 bg-brutal-lime text-black border-2 border-black shadow-brutal flex items-start gap-2.5">
+                    <div class="p-1 bg-black text-white font-black"><i class="fa-solid fa-piggy-bank"></i></div>
                     <div class="text-xs">
-                        <h4 class="font-bold text-emerald-900 dark:text-emerald-200" id="savings-title">Hemat BBM hingga Rp 0!</h4>
-                        <p class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5" id="savings-desc">Memilih rute hemat BBM mengurangi biaya bensin Anda.</p>
+                        <h4 class="font-black uppercase tracking-tight" id="savings-title">HEMAT BBM HINGGA RP 0!</h4>
+                        <p class="text-[11px] font-bold mt-0.5" id="savings-desc">Rute hemat BBM memotong konsumsi bensin dan biaya perjalanan.</p>
                     </div>
                 </div>
 
                 <!-- Route Alternative Cards Container -->
-                <div id="routes-list" class="space-y-2.5"></div>
+                <div id="routes-list" class="space-y-3"></div>
 
-                <!-- Elevation Profile Chart Section -->
-                <div id="elevation-chart-container" class="hidden bg-white dark:bg-slate-800/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
-                    <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                            <i class="fa-solid fa-chart-area text-blue-600 dark:text-blue-400"></i> Profil Ketinggian & Elevasi Rute
+                <!-- Elevation Profile Chart Section (Brutalist Card) -->
+                <div id="elevation-chart-container" class="hidden bg-white dark:bg-[#131b2c] p-3.5 border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-dark space-y-2">
+                    <div class="flex items-center justify-between border-b-2 border-black dark:border-white pb-2">
+                        <h4 class="font-black text-xs text-black dark:text-white uppercase flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-area text-blue-600 dark:text-brutal-yellow"></i> PROFIL ELEVASI & KETINGGIAN
                         </h4>
-                        <span id="elevation-stat" class="text-[10px] text-slate-500 dark:text-slate-400 font-medium"></span>
+                        <span id="elevation-stat" class="text-[10px] font-mono font-bold text-black dark:text-brutal-lime"></span>
                     </div>
-                    <p class="text-[10px] text-slate-400 dark:text-slate-500 italic">💡 Klik titik pada grafik untuk melihat posisinya di peta & langkah navigasi.</p>
+                    <p class="text-[10px] text-slate-600 dark:text-slate-400 font-mono font-bold">💡 Klik titik pada grafik untuk inspeksi elevasi di peta.</p>
                     <div class="h-36 w-full relative">
                         <canvas id="elevation-chart"></canvas>
                     </div>
                 </div>
 
-                <!-- Turn-by-Turn Navigation Steps -->
-                <div id="steps-container" class="hidden bg-white dark:bg-slate-800/90 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <h4 class="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                            <i class="fa-solid fa-list-ol text-blue-600 dark:text-blue-400"></i> Panduan Langkah Navigasi
+                <!-- Turn-by-Turn Navigation Steps (Brutalist Card) -->
+                <div id="steps-container" class="hidden bg-white dark:bg-[#131b2c] p-3.5 border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-dark space-y-2.5">
+                    <div class="flex items-center justify-between border-b-2 border-black dark:border-white pb-2">
+                        <h4 class="font-black text-xs text-black dark:text-white uppercase flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-ol text-blue-600 dark:text-brutal-yellow"></i> PANDUAN LANGKAH NAVIGASI
                         </h4>
-                        <span class="text-[10px] text-slate-400 dark:text-slate-500 italic">💡 Klik untuk sorot</span>
+                        <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 font-bold">[INTERAKTIF]</span>
                     </div>
 
-                    <!-- Tombol Peluncur Simulasi HUD -->
-                    <button type="button" id="btn-start-hud" class="w-full py-2 px-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg font-bold text-xs shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                    <!-- Tombol Peluncur Simulasi HUD (Brutalist) -->
+                    <button type="button" id="btn-start-hud" class="w-full py-2.5 px-3 bg-black dark:bg-brutal-yellow text-white dark:text-black border-2 border-black dark:border-white font-black text-xs uppercase tracking-wider shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-center justify-center gap-2 brutal-btn-press">
                         <i class="fa-solid fa-play text-xs"></i>
-                        <span>Mulai Simulasi Navigasi HUD Real-Time</span>
+                        <span>MULAI SIMULASI HUD COCKPIT</span>
                     </button>
 
-                    <!-- Sidebar Persistent Mini-Controller (Selalu Terlihat saat Simulasi Aktif) -->
-                    <div id="sidebar-sim-controls" class="hidden p-2.5 bg-slate-900 text-white rounded-xl border border-slate-700 shadow-md space-y-2">
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="font-bold text-emerald-400 flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                                Simulasi Navigasi
+                    <!-- Sidebar Persistent Mini-Controller -->
+                    <div id="sidebar-sim-controls" class="hidden p-2.5 bg-black text-white border-2 border-black dark:border-white shadow-brutal space-y-2">
+                        <div class="flex items-center justify-between text-[11px] font-mono font-bold">
+                            <span class="text-brutal-lime flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-none bg-brutal-lime animate-ping"></span>
+                                [LIVE SIMULATION]
                             </span>
-                            <span id="sidebar-sim-time" class="text-slate-300 font-semibold">00:00</span>
+                            <span id="sidebar-sim-time" class="text-white font-black">00:00</span>
                         </div>
                         <input type="range" id="sidebar-progress-bar" min="0" max="100" value="0" step="0.1"
-                            class="w-full h-1.5 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:accent-blue-400">
+                            class="w-full h-2 bg-slate-800 accent-brutal-yellow cursor-pointer border border-white">
                         <div class="flex items-center justify-between gap-1 pt-1">
                             <div class="flex items-center gap-1">
-                                <button type="button" id="sidebar-btn-play" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm" title="Play Simulasi">
-                                    <i class="fa-solid fa-play text-[10px]"></i> Play
+                                <button type="button" id="sidebar-btn-play" class="px-2.5 py-1 bg-brutal-lime text-black border border-white text-xs font-black brutal-btn-press" title="Play">
+                                    <i class="fa-solid fa-play text-[10px]"></i> PLAY
                                 </button>
-                                <button type="button" id="sidebar-btn-pause" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1 shadow-sm" title="Pause Simulasi">
-                                    <i class="fa-solid fa-pause text-[10px]"></i> Pause
+                                <button type="button" id="sidebar-btn-pause" class="px-2.5 py-1 bg-brutal-yellow text-black border border-white text-xs font-black brutal-btn-press" title="Pause">
+                                    <i class="fa-solid fa-pause text-[10px]"></i> PAUSE
                                 </button>
-                                <button type="button" id="sidebar-btn-stop" class="px-2.5 py-1 bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white rounded-lg text-xs font-bold transition flex items-center gap-1" title="Stop & Reset">
-                                    <i class="fa-solid fa-stop text-[10px]"></i> Stop
+                                <button type="button" id="sidebar-btn-stop" class="px-2.5 py-1 bg-red-600 text-white border border-white text-xs font-black brutal-btn-press" title="Stop">
+                                    <i class="fa-solid fa-stop text-[10px]"></i> STOP
                                 </button>
                             </div>
-                            <button type="button" id="sidebar-btn-cockpit" class="px-2 py-1 bg-indigo-600/80 hover:bg-indigo-600 text-white rounded-lg text-[10px] font-bold transition" title="Buka / Tutup Layar Cockpit">
+                            <button type="button" id="sidebar-btn-cockpit" class="px-2 py-1 bg-white text-black border border-black text-[10px] font-black brutal-btn-press" title="Buka / Tutup Layar Cockpit">
                                 <i class="fa-solid fa-expand text-[9px]"></i> HUD
                             </button>
                         </div>
@@ -367,88 +408,88 @@
 
         <!-- Map Container (Right) -->
         <main class="flex-1 h-full relative z-10">
-            <div id="map" class="w-full h-full bg-slate-100 dark:bg-slate-900"></div>
+            <div id="map" class="w-full h-full bg-[#e2e8f0] dark:bg-[#090d16]"></div>
 
-            <!-- Fullscreen / Floating Turn-by-Turn HUD Navigation Cockpit Overlay -->
-            <div id="navigation-hud-modal" class="hidden fixed inset-0 z-[9999] pointer-events-none flex flex-col justify-between p-3 md:p-6 bg-slate-950/20 backdrop-blur-[2px] transition-all">
+            <!-- Fullscreen / Floating Turn-by-Turn HUD Navigation Cockpit Overlay (Brutalist Tactical) -->
+            <div id="navigation-hud-modal" class="hidden fixed inset-0 z-[9999] pointer-events-none flex flex-col justify-between p-3 md:p-6 bg-black/40 backdrop-blur-[2px] transition-all">
                 
-                <!-- Top Turn-by-Turn Banner (Cockpit Glass) -->
-                <div class="pointer-events-auto max-w-xl mx-auto w-full bg-slate-900/95 dark:bg-slate-950/95 text-white p-3.5 md:p-4 rounded-2xl border border-slate-700/80 shadow-2xl backdrop-blur-md flex items-center gap-3 md:gap-4 transition-all">
-                    <div id="hud-turn-icon-container" class="w-12 h-12 md:w-14 md:h-14 bg-blue-600/30 border border-blue-500/50 rounded-2xl flex items-center justify-center text-blue-400 text-xl md:text-2xl flex-shrink-0 shadow-inner">
+                <!-- Top Turn-by-Turn Banner (Brutalist Cockpit) -->
+                <div class="pointer-events-auto max-w-xl mx-auto w-full bg-white dark:bg-[#0f172a] text-black dark:text-white p-3.5 md:p-4 border-2 border-black dark:border-white shadow-brutal-lg dark:shadow-brutal-dark-lg flex items-center gap-3 md:gap-4 transition-all">
+                    <div id="hud-turn-icon-container" class="w-12 h-12 md:w-14 md:h-14 bg-brutal-yellow text-black border-2 border-black flex items-center justify-center text-xl md:text-2xl flex-shrink-0 shadow-brutal-sm font-black">
                         <i id="hud-turn-icon" class="fa-solid fa-arrow-up"></i>
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2">
-                            <span id="hud-turn-distance" class="text-lg md:text-2xl font-black text-white tracking-tight">150 m</span>
-                            <span class="text-[10px] md:text-[11px] text-blue-400 font-semibold uppercase tracking-wider bg-blue-950/80 px-2 py-0.5 rounded-md border border-blue-800/60">Langkah Berikutnya</span>
+                            <span id="hud-turn-distance" class="text-lg md:text-2xl font-black font-mono tracking-tight">150 m</span>
+                            <span class="text-[10px] font-black uppercase tracking-wider bg-black text-white dark:bg-white dark:text-black px-2 py-0.5 border border-black">LANGKAH BERIKUTNYA</span>
                         </div>
-                        <h3 id="hud-turn-street" class="font-bold text-xs md:text-base text-slate-100 truncate mt-0.5">Jl. MH Thamrin</h3>
-                        <p id="hud-turn-instruction" class="text-[11px] md:text-xs text-slate-400 truncate">Lurus terus di Jl. MH Thamrin</p>
+                        <h3 id="hud-turn-street" class="font-extrabold text-xs md:text-base truncate mt-0.5 uppercase">Jl. MH Thamrin</h3>
+                        <p id="hud-turn-instruction" class="text-[11px] md:text-xs font-bold text-slate-700 dark:text-slate-300 truncate">Lurus terus di Jl. MH Thamrin</p>
                     </div>
-                    <div class="text-right border-l border-slate-700/80 pl-3 md:pl-4 flex-shrink-0">
-                        <div class="text-[9px] md:text-[10px] text-slate-400 font-medium">Sisa Jarak & Waktu</div>
-                        <div id="hud-remaining-dist" class="font-bold text-xs md:text-sm text-emerald-400">12.4 km</div>
-                        <div id="hud-remaining-time" class="font-bold text-xs md:text-sm text-slate-200">18 mnt</div>
-                    </div>
-                </div>
-
-                <!-- Floating Live Telemetry Gauges (Speedometer & Altimeter) -->
-                <div class="pointer-events-auto flex justify-between items-end max-w-4xl mx-auto w-full my-auto">
-                    <div class="bg-slate-900/90 dark:bg-slate-950/90 text-white px-3.5 py-2 rounded-xl border border-slate-700/80 shadow-xl backdrop-blur-md flex items-center gap-3">
-                        <div class="text-center">
-                            <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Kecepatan</div>
-                            <div id="hud-speedometer" class="text-lg md:text-xl font-black text-blue-400">45 <span class="text-[10px] font-normal text-slate-400">km/j</span></div>
-                        </div>
-                        <div class="h-6 w-[1px] bg-slate-700"></div>
-                        <div class="text-center">
-                            <div class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Ketinggian</div>
-                            <div id="hud-altimeter" class="text-lg md:text-xl font-black text-amber-400">18 <span class="text-[10px] font-normal text-slate-400">mdpl</span></div>
-                        </div>
+                    <div class="text-right border-l-2 border-black dark:border-white pl-3 md:pl-4 flex-shrink-0 font-mono">
+                        <div class="text-[9px] md:text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase">Sisa Jarak & Waktu</div>
+                        <div id="hud-remaining-dist" class="font-black text-xs md:text-sm text-black dark:text-brutal-lime">12.4 km</div>
+                        <div id="hud-remaining-time" class="font-black text-xs md:text-sm text-slate-800 dark:text-slate-200">18 mnt</div>
                     </div>
                 </div>
 
-                <!-- Bottom Controller Bar (Selalu Terlihat & Menempel di Bawah) -->
-                <div class="pointer-events-auto max-w-2xl mx-auto w-full bg-slate-900/95 dark:bg-slate-950/95 text-white p-3 md:p-3.5 rounded-2xl border border-slate-700/80 shadow-2xl backdrop-blur-md space-y-2.5 mb-1">
+                <!-- Floating Live Telemetry Gauges (Brutalist Tactical) -->
+                <div class="pointer-events-auto flex justify-between items-end max-w-4xl mx-auto w-full my-auto font-mono">
+                    <div class="bg-white dark:bg-[#0f172a] text-black dark:text-white px-3.5 py-2 border-2 border-black dark:border-white shadow-brutal-lg dark:shadow-brutal-dark-lg flex items-center gap-3">
+                        <div class="text-center">
+                            <div class="text-[9px] font-black uppercase">Kecepatan</div>
+                            <div id="hud-speedometer" class="text-lg md:text-xl font-black text-blue-600 dark:text-brutal-yellow">45 <span class="text-[10px] font-bold">km/j</span></div>
+                        </div>
+                        <div class="h-6 w-[2px] bg-black dark:bg-white"></div>
+                        <div class="text-center">
+                            <div class="text-[9px] font-black uppercase">Ketinggian</div>
+                            <div id="hud-altimeter" class="text-lg md:text-xl font-black text-amber-600 dark:text-brutal-orange">18 <span class="text-[10px] font-bold">mdpl</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Controller Bar (Brutalist Tactical Console) -->
+                <div class="pointer-events-auto max-w-2xl mx-auto w-full bg-white dark:bg-[#0f172a] text-black dark:text-white p-3 md:p-3.5 border-2 border-black dark:border-white shadow-brutal-lg dark:shadow-brutal-dark-lg space-y-2.5 mb-1 font-mono">
                     <!-- Interactive Scrubber Timeline -->
-                    <div class="flex items-center gap-2.5 text-xs text-slate-400">
+                    <div class="flex items-center gap-2.5 text-xs text-black dark:text-white font-bold">
                         <span id="hud-curr-progress-time">00:00</span>
                         <input type="range" id="hud-progress-bar" min="0" max="100" value="0" step="0.1" 
-                            class="flex-1 h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-blue-500 hover:accent-blue-400 transition">
+                            class="flex-1 h-2.5 bg-slate-200 dark:bg-slate-800 accent-black dark:accent-brutal-yellow cursor-pointer border border-black dark:border-white">
                         <span id="hud-total-progress-time">00:00</span>
                     </div>
 
                     <!-- Controller Buttons -->
                     <div class="flex items-center justify-between gap-2">
                         <!-- Speed Multipliers -->
-                        <div class="flex items-center gap-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700 text-xs font-bold">
-                            <button type="button" data-speed="1" class="hud-speed-btn px-2 py-1 rounded-lg bg-blue-600 text-white">1x</button>
-                            <button type="button" data-speed="2" class="hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">2x</button>
-                            <button type="button" data-speed="5" class="hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">5x</button>
-                            <button type="button" data-speed="10" class="hud-speed-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">10x</button>
+                        <div class="flex items-center gap-1 bg-[#f1f5f9] dark:bg-slate-800 p-1 border border-black dark:border-white text-xs font-black">
+                            <button type="button" data-speed="1" class="hud-speed-btn px-2 py-1 bg-black text-white dark:bg-brutal-yellow dark:text-black border border-black">1x</button>
+                            <button type="button" data-speed="2" class="hud-speed-btn px-2 py-1 text-black dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700">2x</button>
+                            <button type="button" data-speed="5" class="hud-speed-btn px-2 py-1 text-black dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700">5x</button>
+                            <button type="button" data-speed="10" class="hud-speed-btn px-2 py-1 text-black dark:text-white hover:bg-slate-300 dark:hover:bg-slate-700">10x</button>
                         </div>
 
                         <!-- Main Playback Controls -->
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" id="hud-btn-prev" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition" title="Langkah Sebelumnya">
+                        <div class="flex items-center gap-1.5 font-sans">
+                            <button type="button" id="hud-btn-prev" class="w-9 h-9 bg-white dark:bg-slate-800 border-2 border-black dark:border-white text-black dark:text-white flex items-center justify-center brutal-btn-press" title="Langkah Sebelumnya">
                                 <i class="fa-solid fa-backward-step text-xs"></i>
                             </button>
-                            <button type="button" id="hud-btn-play" class="w-10 h-10 bg-blue-600 hover:bg-blue-500 text-white rounded-xl flex items-center justify-center text-sm shadow-lg shadow-blue-500/40 transition active:scale-95" title="Putar Simulasi (Play)">
+                            <button type="button" id="hud-btn-play" class="w-10 h-10 bg-brutal-lime text-black border-2 border-black text-sm font-black flex items-center justify-center shadow-brutal-sm brutal-btn-press" title="Putar Simulasi (Play)">
                                 <i class="fa-solid fa-play"></i>
                             </button>
-                            <button type="button" id="hud-btn-pause" class="w-10 h-10 bg-amber-600 hover:bg-amber-500 text-white rounded-xl flex items-center justify-center text-sm shadow-lg shadow-amber-500/40 transition active:scale-95" title="Jeda Simulasi (Pause)">
+                            <button type="button" id="hud-btn-pause" class="w-10 h-10 bg-brutal-yellow text-black border-2 border-black text-sm font-black flex items-center justify-center shadow-brutal-sm brutal-btn-press" title="Jeda Simulasi (Pause)">
                                 <i class="fa-solid fa-pause"></i>
                             </button>
-                            <button type="button" id="hud-btn-stop" class="w-10 h-10 bg-slate-800 hover:bg-red-600/90 text-slate-200 hover:text-white rounded-xl flex items-center justify-center text-sm transition active:scale-95" title="Hentikan & Reset ke Awal (Stop)">
+                            <button type="button" id="hud-btn-stop" class="w-10 h-10 bg-red-600 text-white border-2 border-black text-sm font-black flex items-center justify-center shadow-brutal-sm brutal-btn-press" title="Hentikan & Reset (Stop)">
                                 <i class="fa-solid fa-stop"></i>
                             </button>
-                            <button type="button" id="hud-btn-next" class="w-8 h-8 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl flex items-center justify-center transition" title="Langkah Berikutnya">
+                            <button type="button" id="hud-btn-next" class="w-9 h-9 bg-white dark:bg-slate-800 border-2 border-black dark:border-white text-black dark:text-white flex items-center justify-center brutal-btn-press" title="Langkah Berikutnya">
                                 <i class="fa-solid fa-forward-step text-xs"></i>
                             </button>
                         </div>
 
                         <!-- Exit HUD Button -->
-                        <button type="button" id="hud-btn-close" class="py-1.5 px-3 bg-red-600/80 hover:bg-red-600 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-xmark"></i> Tutup HUD
+                        <button type="button" id="hud-btn-close" class="py-1.5 px-3 bg-black text-white dark:bg-white dark:text-black border-2 border-black dark:border-white text-xs font-black flex items-center gap-1.5 brutal-btn-press">
+                            <i class="fa-solid fa-xmark"></i> TUTUP HUD
                         </button>
                     </div>
                 </div>
@@ -623,15 +664,15 @@
                 row.className = 'relative flex items-center gap-1.5';
                 row.innerHTML = `
                     <div class="relative flex-1">
-                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-blue-600 dark:text-blue-400 font-bold text-xs">
-                            ${idx + 1}
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-black dark:text-brutal-yellow font-black font-mono text-xs">
+                            [${idx + 1}]
                         </div>
                         <input type="text" id="input-wp-${idx}" placeholder="Cari titik singgah ${idx + 1}..." 
-                            class="w-full pl-7 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            class="w-full pl-10 pr-3 py-2 text-xs font-bold bg-[#f8fafc] dark:bg-[#1e293b] border-2 border-black dark:border-white text-black dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-none focus:outline-none focus:bg-yellow-50 dark:focus:bg-slate-800 shadow-brutal-sm dark:shadow-brutal-dark-sm"
                             value="${wp.name || ''}">
-                        <div id="wp-suggestions-${idx}" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl max-h-36 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
+                        <div id="wp-suggestions-${idx}" class="hidden absolute top-full left-0 right-0 mt-1 bg-white dark:bg-[#1e293b] border-2 border-black dark:border-white shadow-brutal-lg max-h-36 overflow-y-auto z-50 text-xs custom-scrollbar"></div>
                     </div>
-                    <button type="button" class="btn-remove-wp text-slate-400 hover:text-red-600 dark:hover:text-red-400 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" title="Hapus Titik">
+                    <button type="button" class="btn-remove-wp p-2 bg-white dark:bg-slate-800 text-black dark:text-white border-2 border-black dark:border-white hover:bg-red-600 hover:text-white dark:hover:bg-red-600 shadow-brutal-sm dark:shadow-brutal-dark-sm brutal-btn-press" title="Hapus Titik">
                         <i class="fa-solid fa-trash-can text-xs"></i>
                     </button>
                 `;
@@ -1016,31 +1057,31 @@
                 if (traffic.traffic_level && state.mode !== 'foot') {
                     const isSevere = traffic.traffic_level.includes('Macet');
                     const badgeTrafficBg = isSevere 
-                        ? 'bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800/60' 
-                        : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
+                        ? 'bg-red-200 text-black border-2 border-black shadow-[2px_2px_0px_#000]' 
+                        : 'bg-brutal-lime text-black border-2 border-black shadow-[2px_2px_0px_#000]';
                     trafficBadgeHtml = `
-                        <div class="mt-2 flex items-center justify-between px-2 py-1 rounded-lg border text-[10px] font-semibold ${badgeTrafficBg}">
+                        <div class="mt-2 flex items-center justify-between px-2 py-1 border-2 text-[10px] font-mono font-bold ${badgeTrafficBg}">
                             <span class="flex items-center gap-1.5"><i class="fa-solid fa-traffic-light"></i> ${traffic.traffic_level}</span>
-                            <span>${traffic.delay_formatted !== 'Lancar' ? traffic.delay_formatted + ' kelambatan' : 'Lancar'}</span>
+                            <span>${traffic.delay_formatted !== 'Lancar' ? traffic.delay_formatted + ' kelambatan' : 'LANCAR'}</span>
                         </div>
                     `;
                 }
 
                 const card = document.createElement('div');
                 card.id = `card-${route.id}`;
-                card.className = `p-3 rounded-xl border transition-all cursor-pointer ${
-                    isSelected ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 shadow-md ring-1 ring-blue-500' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shadow-sm'
+                card.className = `p-3.5 border-2 border-black dark:border-white transition-all cursor-pointer brutal-btn-press ${
+                    isSelected ? 'bg-yellow-100 dark:bg-yellow-950/40 shadow-brutal-lg dark:shadow-brutal-dark-lg' : 'bg-white dark:bg-[#131b2c] shadow-brutal-sm dark:shadow-brutal-dark-sm hover:shadow-brutal dark:hover:shadow-brutal-dark'
                 }`;
 
                 const badgeBg = route.type === 'FastestRoute' 
-                    ? 'bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-300' 
-                    : (route.type === 'FuelEfficientRoute' ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300' : 'bg-orange-100 dark:bg-orange-900/60 text-orange-800 dark:text-orange-300');
+                    ? 'bg-black text-white dark:bg-white dark:text-black' 
+                    : (route.type === 'FuelEfficientRoute' ? 'bg-brutal-lime text-black' : 'bg-brutal-orange text-black');
                 
                 const badgeLabel = route.type === 'FastestRoute' 
-                    ? (state.mode === 'foot' ? 'Jalan Utama' : 'Tercepat') 
+                    ? (state.mode === 'foot' ? 'JALAN UTAMA' : '⚡ TERCEPAT') 
                     : (route.type === 'FuelEfficientRoute' 
-                        ? (state.mode === 'foot' ? 'Paling Landai' : 'Paling Hemat') 
-                        : (state.mode === 'foot' ? 'Pintasan Gang' : 'Jalan Tikus'));
+                        ? (state.mode === 'foot' ? 'PALING LANDAI' : '🌱 PALING HEMAT') 
+                        : (state.mode === 'foot' ? 'GANG PINTASAN' : '🔥 JALAN TIKUS // SHORTCUT'));
 
                 let fuelSectionHtml = '';
                 if (route.fuel_calculation && state.mode !== 'foot') {
@@ -1050,23 +1091,23 @@
                     let tollBadgeHtml = '';
                     if (hasToll) {
                         tollBadgeHtml = `
-                            <div class="flex items-center justify-between text-[11px] text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/40 px-2 py-1 rounded-md border border-indigo-200 dark:border-indigo-800/50">
-                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-road text-xs"></i> Tarif Tol (${toll.toll_distance_km} km):</span>
-                                <span class="font-bold">${toll.toll_cost_formatted}</span>
+                            <div class="flex items-center justify-between text-[11px] font-mono text-black dark:text-white bg-[#e0e7ff] dark:bg-indigo-950/60 px-2 py-1 border border-black dark:border-white">
+                                <span class="flex items-center gap-1.5 font-bold"><i class="fa-solid fa-road text-xs"></i> Tarif Tol (${toll.toll_distance_km} km):</span>
+                                <span class="font-black">${toll.toll_cost_formatted}</span>
                             </div>
                         `;
                     }
 
                     fuelSectionHtml = `
-                        <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 space-y-1.5">
+                        <div class="mt-2 pt-2 border-t-2 border-black/15 dark:border-white/15 space-y-1.5 font-mono">
                             ${tollBadgeHtml}
                             <div class="grid grid-cols-2 gap-2 text-[11px]">
-                                <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-                                    <i class="fa-solid fa-oil-can text-slate-400 dark:text-slate-500"></i>
+                                <div class="flex items-center gap-1.5 text-black dark:text-slate-300 font-bold">
+                                    <i class="fa-solid fa-oil-can text-slate-700 dark:text-slate-400"></i>
                                     <span>BBM: ${route.fuel_calculation.total_liters} L (${route.fuel_calculation.total_cost_formatted})</span>
                                 </div>
-                                <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 justify-end">
-                                    <i class="fa-solid fa-wallet text-emerald-600 dark:text-emerald-400"></i>
+                                <div class="flex items-center gap-1.5 font-black text-black dark:text-brutal-lime justify-end">
+                                    <i class="fa-solid fa-wallet"></i>
                                     <span>Total: ${route.total_trip_cost_formatted || route.fuel_calculation.total_cost_formatted}</span>
                                 </div>
                             </div>
@@ -1081,20 +1122,20 @@
                 if (weather) {
                     const isRainy = weather.is_rainy;
                     const weatherBg = isRainy
-                        ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800/60'
-                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
+                        ? 'bg-sky-200 text-black border-2 border-black shadow-[2px_2px_0px_#000]'
+                        : 'bg-amber-200 text-black border-2 border-black shadow-[2px_2px_0px_#000]';
                     
                     weatherBadgeHtml = `
-                        <div class="mt-2 flex items-center justify-between px-2 py-1 rounded-lg border text-[10px] font-semibold ${weatherBg}">
+                        <div class="mt-2 flex items-center justify-between px-2 py-1 border-2 text-[10px] font-mono font-bold ${weatherBg}">
                             <span class="flex items-center gap-1.5"><i class="${weather.weather_icon}"></i> Cuaca: ${weather.condition_label}</span>
-                            <span>${weather.temperature_formatted}</span>
+                            <span class="font-black">${weather.temperature_formatted}</span>
                         </div>
                     `;
 
                     if (weather.has_safety_alert && weather.safety_alert) {
                         weatherAlertHtml = `
-                            <div class="mt-2 p-2 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60 text-[10px] text-orange-800 dark:text-orange-300 flex items-start gap-2">
-                                <i class="fa-solid fa-triangle-exclamation text-xs text-orange-600 dark:text-orange-400 mt-0.5 flex-shrink-0"></i>
+                            <div class="mt-2 p-2 bg-brutal-orange text-black border-2 border-black font-mono text-[10px] font-bold flex items-start gap-2 shadow-[2px_2px_0px_#000]">
+                                <i class="fa-solid fa-triangle-exclamation text-xs mt-0.5 flex-shrink-0"></i>
                                 <span>${weather.safety_alert}</span>
                             </div>
                         `;
@@ -1102,26 +1143,26 @@
                 }
 
                 card.innerHTML = `
-                    <div class="flex items-start justify-between">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${routeColor}"></span>
-                            <h3 class="font-bold text-xs text-slate-900 dark:text-white">${route.title}</h3>
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3.5 h-3.5 border border-black flex-shrink-0" style="background-color: ${routeColor}"></span>
+                            <h3 class="font-black text-xs uppercase tracking-tight truncate text-black dark:text-white">${route.title}</h3>
                         </div>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${badgeBg}">${badgeLabel}</span>
+                        <span class="text-[10px] px-2 py-0.5 font-black uppercase border border-black dark:border-white shadow-[1px_1px_0px_#000] dark:shadow-[1px_1px_0px_#fff] flex-shrink-0 ${badgeBg}">${badgeLabel}</span>
                     </div>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${route.description}</p>
+                    <p class="text-[11px] text-slate-700 dark:text-slate-300 font-bold mt-1">${route.description}</p>
                     
-                    <div class="mt-2.5 flex items-center justify-between text-xs">
-                        <div class="flex items-center gap-1 font-bold text-slate-800 dark:text-slate-200">
-                            <i class="fa-regular fa-clock text-slate-400 dark:text-slate-500"></i>
+                    <div class="mt-2.5 flex items-center justify-between text-xs font-mono font-bold bg-[#f1f5f9] dark:bg-slate-800 p-1.5 border border-black dark:border-white">
+                        <div class="flex items-center gap-1 font-black text-black dark:text-white">
+                            <i class="fa-regular fa-clock"></i>
                             <span>${route.duration_formatted}</span>
                         </div>
-                        <div class="flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300">
-                            <i class="fa-solid fa-arrows-left-right text-slate-400 dark:text-slate-500"></i>
+                        <div class="flex items-center gap-1 text-slate-800 dark:text-slate-200 font-black">
+                            <i class="fa-solid fa-arrows-left-right"></i>
                             <span>${route.distance_formatted}</span>
                         </div>
-                        <div class="flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                            <i class="fa-solid fa-mountain text-slate-400 dark:text-slate-500"></i>
+                        <div class="flex items-center gap-1 text-[11px] text-black dark:text-brutal-yellow font-bold">
+                            <i class="fa-solid fa-mountain"></i>
                             <span>+${route.elevation_profile.total_ascent_meters}m</span>
                         </div>
                     </div>
@@ -1130,15 +1171,15 @@
                     ${trafficBadgeHtml}
                     ${fuelSectionHtml}
                     
-                    <!-- Action Bar Ekspor Rute -->
-                    <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between gap-1.5 text-[10px]">
-                        <span class="text-slate-400 dark:text-slate-500 font-medium">Ekspor:</span>
+                    <!-- Action Bar Ekspor Rute (Brutalist) -->
+                    <div class="mt-2.5 pt-2 border-t-2 border-black/15 dark:border-white/15 flex items-center justify-between gap-1.5 text-[10px]">
+                        <span class="text-black dark:text-slate-400 font-mono font-bold">EKSPOR:</span>
                         <div class="flex items-center gap-1.5">
-                            <button type="button" class="btn-export-gpx px-2 py-1 bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 rounded-md transition font-semibold flex items-center gap-1" title="Unduh format GPX 1.1 untuk GPS Garmin/Strava">
+                            <button type="button" class="btn-export-gpx px-2 py-1 bg-white dark:bg-slate-800 text-black dark:text-white border border-black dark:border-white shadow-[1px_1px_0px_#000] dark:shadow-[1px_1px_0px_#fff] font-mono font-black brutal-btn-press" title="Unduh format GPX 1.1 untuk GPS Garmin/Strava">
                                 <i class="fa-solid fa-file-code text-[10px]"></i> GPX
                             </button>
-                            <button type="button" class="btn-export-geojson px-2 py-1 bg-slate-100 hover:bg-blue-50 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 rounded-md transition font-semibold flex items-center gap-1" title="Unduh format GeoJSON standar RFC 7946">
-                                <i class="fa-solid fa-file-lines text-[10px]"></i> GeoJSON
+                            <button type="button" class="btn-export-geojson px-2 py-1 bg-white dark:bg-slate-800 text-black dark:text-white border border-black dark:border-white shadow-[1px_1px_0px_#000] dark:shadow-[1px_1px_0px_#fff] font-mono font-black brutal-btn-press" title="Unduh format GeoJSON standar RFC 7946">
+                                <i class="fa-solid fa-file-lines text-[10px]"></i> GEOJSON
                             </button>
                         </div>
                     </div>
@@ -1184,9 +1225,9 @@
 
         function matchRouteDarkColor(type, index) {
             if (type === 'FastestRoute') return '#38bdf8'; // Sky Blue Neon
-            if (type === 'FuelEfficientRoute') return '#4ade80'; // Neon Green
-            if (type === 'AlleyAlternativeRoute') return '#fb923c'; // Vivid Amber
-            return ['#38bdf8', '#4ade80', '#fb923c'][index % 3];
+            if (type === 'FuelEfficientRoute') return '#a3e635'; // Lime Neon
+            if (type === 'AlleyAlternativeRoute') return '#facc15'; // Yellow Neon
+            return ['#38bdf8', '#a3e635', '#facc15'][index % 3];
         }
 
         function selectRoute(routeId) {
@@ -1195,11 +1236,11 @@
             if (!selectedRoute) return;
 
             document.querySelectorAll('[id^="card-"]').forEach(c => {
-                c.className = 'p-3 rounded-xl border transition-all cursor-pointer bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 shadow-sm';
+                c.className = 'p-3.5 border-2 border-black dark:border-white transition-all cursor-pointer brutal-btn-press bg-white dark:bg-[#131b2c] shadow-brutal-sm dark:shadow-brutal-dark-sm hover:shadow-brutal dark:hover:shadow-brutal-dark';
             });
             const activeCard = document.getElementById(`card-${routeId}`);
             if (activeCard) {
-                activeCard.className = 'p-3 rounded-xl border transition-all cursor-pointer bg-blue-50/50 dark:bg-blue-950/30 border-blue-500 dark:border-blue-500 shadow-md ring-1 ring-blue-500';
+                activeCard.className = 'p-3.5 border-2 border-black dark:border-white transition-all cursor-pointer brutal-btn-press bg-yellow-100 dark:bg-yellow-950/40 shadow-brutal-lg dark:shadow-brutal-dark-lg';
             }
 
             Object.keys(state.polylines).forEach(id => {
@@ -1374,7 +1415,7 @@
             steps.forEach((s, idx) => {
                 const item = document.createElement('div');
                 item.id = `step-item-${idx}`;
-                item.className = 'step-item p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700 flex items-start gap-2.5 text-xs transition cursor-pointer';
+                item.className = 'step-item p-2.5 bg-white dark:bg-[#131b2c] border-2 border-black dark:border-white shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-start gap-2.5 text-xs transition cursor-pointer brutal-btn-press';
                 
                 let maneuverIcon = 'fa-arrow-up';
                 if (s.maneuver_type && s.maneuver_type.includes('left')) maneuverIcon = 'fa-arrow-left';
@@ -1384,16 +1425,16 @@
                 else if (s.maneuver_type === 'uturn') maneuverIcon = 'fa-arrows-rotate';
 
                 item.innerHTML = `
-                    <div class="w-6 h-6 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-blue-600 dark:text-blue-400 shadow-sm flex items-center justify-center font-bold text-[11px] flex-shrink-0 mt-0.5">
+                    <div class="w-7 h-7 bg-brutal-yellow text-black border border-black flex items-center justify-center font-black text-xs flex-shrink-0 mt-0.5">
                         <i class="fa-solid ${maneuverIcon}"></i>
                     </div>
                     <div class="flex-1">
-                        <p class="font-bold text-slate-800 dark:text-slate-100 leading-tight">${s.instruction}</p>
-                        <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-slate-400 mt-1 font-medium">
-                            <span class="bg-slate-200/60 dark:bg-slate-700 px-1.5 py-0.5 rounded text-slate-700 dark:text-slate-300">${s.distance_formatted}</span>
+                        <p class="font-extrabold text-black dark:text-white leading-tight uppercase">${s.instruction}</p>
+                        <div class="flex items-center gap-1.5 text-[10px] font-mono text-slate-700 dark:text-slate-300 mt-1 font-bold">
+                            <span class="bg-black text-white dark:bg-white dark:text-black px-1.5 py-0.5">${s.distance_formatted}</span>
                             <span>&bull;</span>
                             <span>${s.duration_formatted}</span>
-                            ${s.street_name ? `<span>&bull; <span class="italic text-slate-600 dark:text-slate-400">${s.street_name}</span></span>` : ''}
+                            ${s.street_name ? `<span>&bull; <span class="text-black dark:text-brutal-yellow font-bold">${s.street_name}</span></span>` : ''}
                         </div>
                     </div>
                 `;
@@ -1410,11 +1451,11 @@
             state.activeStepIndex = index;
 
             document.querySelectorAll('.step-item').forEach(el => {
-                el.className = 'step-item p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 hover:bg-blue-50/70 dark:hover:bg-slate-700/60 border border-slate-200/80 dark:border-slate-700 flex items-start gap-2.5 text-xs transition cursor-pointer';
+                el.className = 'step-item p-2.5 bg-white dark:bg-[#131b2c] border-2 border-black dark:border-white shadow-brutal-sm dark:shadow-brutal-dark-sm flex items-start gap-2.5 text-xs transition cursor-pointer brutal-btn-press';
             });
             const activeEl = document.getElementById(`step-item-${index}`);
             if (activeEl) {
-                activeEl.className = 'step-item p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border-blue-500 dark:border-blue-400 ring-2 ring-blue-400/40 shadow-sm flex items-start gap-2.5 text-xs transition cursor-pointer';
+                activeEl.className = 'step-item p-2.5 bg-yellow-100 dark:bg-yellow-950/50 border-2 border-black dark:border-white shadow-brutal dark:shadow-brutal-dark flex items-start gap-2.5 text-xs transition cursor-pointer';
                 activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
 
